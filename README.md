@@ -1,126 +1,191 @@
 <!--
 SPDX-FileCopyrightText: 2023 Marlon W (Mawoka)
+SPDX-FileCopyrightText: 2026 benhe84
 
 SPDX-License-Identifier: MPL-2.0
 -->
 
-<a href="https://github.com/mawoka-myblock/ClassQuiz/stargazers"><img alt="GitHub Repo stars" src="https://img.shields.io/github/stars/mawoka-myblock/classquiz?style=for-the-badge"></a>
-<a href="https://github.com/mawoka-myblock/ClassQuiz/graphs/contributors"><img alt="GitHub contributors" src="https://img.shields.io/github/contributors/mawoka-myblock/classquiz?color=green&style=for-the-badge"></a>
-<a href="https://github.com/mawoka-myblock/ClassQuiz/network/members"><img alt="GitHub forks" src="https://img.shields.io/github/forks/mawoka-myblock/classquiz?style=for-the-badge"></a>
-<a href="https://github.com/mawoka-myblock/ClassQuiz/issues?q=is%3Aissue+is%3Aopen+sort%3Aupdated-desc"><img alt="GitHub issues" src="https://img.shields.io/github/issues/mawoka-myblock/classquiz?style=for-the-badge"></a>
-<a href="https://github.com/mawoka-myblock/ClassQuiz/blob/master/LICENSE"><img alt="GitHub" src="https://img.shields.io/github/license/mawoka-myblock/classquiz?style=for-the-badge"></a>
-<img alt="GitHub code size in bytes" src="https://img.shields.io/github/languages/code-size/mawoka-myblock/classquiz?style=for-the-badge">
-[![DeepSource](https://deepsource.io/gh/mawoka-myblock/ClassQuiz.svg/?label=active+issues&show_trend=true&token=5-2Na9HN-2CXcGkHjah_Rk09&style=for-the-badge)](https://deepsource.io/gh/mawoka-myblock/ClassQuiz/)
-<img alt="Snky badge" src="https://img.shields.io/badge/Snyk-Check-success?style=for-the-badge">
-[![codecov](https://codecov.io/gh/mawoka-myblock/ClassQuiz/branch/master/graph/badge.svg?token=7CHK2A0AMO)](https://codecov.io/gh/mawoka-myblock/ClassQuiz)
-
-<div align='center'>
-    <h2 align='center'>ClassQuiz</h2>
-    <img src='logo.png' alt='ClassQuiz Logo' height='100px' width='100px'>
-    <p align='center'>
-        The open-source quiz-platform!
-        <br/>
-        <a href='https://classquiz.de/'><strong>Visit the website »</strong></a>
-        <br />
-        <br />
-        <a href='https://classquiz.de/docs'>Docs</a>
-        ·
-        <a href='https://classquiz.de/account/register'>Register</a>
-        ·
-        <a href='https://classquiz.de/docs/self-host'>Self-Hosting</a>
-        ·
-        <a href='https://matrix.to/#/#classquiz:matrix.org'>Matrix Space</a>
-    </p>
+<div align="center">
+    <img src="logo.png" alt="ClassQuiz-Logo: ein Q, dessen Strich ein Haken ist" height="100" width="100">
+    <h1>ClassQuiz</h1>
+    <p>Quiz erstellen, PIN am Beamer zeigen, live mit der Klasse spielen.</p>
 </div>
 
+ClassQuiz ist eine quelloffene Quizplattform für den Unterricht, die du selbst betreiben kannst. Die Schüler brauchen kein Konto: Sie geben am Handy den PIN ein und spielen mit.
 
-## About ClassQuiz
+> **Eigenständige Weiterentwicklung.** Dieses Repository baut auf [ClassQuiz von Mawoka](https://github.com/mawoka-myblock/ClassQuiz) auf und wird unabhängig davon gepflegt. Oberfläche, Icon und viele Funktionen weichen vom Original ab. Das Original läuft unter [classquiz.de](https://classquiz.de).
+>
+> *This is an independently maintained version of ClassQuiz with a German README. For the original project, see [mawoka-myblock/ClassQuiz](https://github.com/mawoka-myblock/ClassQuiz).*
 
-ClassQuiz is a quiz app to learn interactively for students,
-but open-source which is very important if it is a product for educational
-purposes.
-You can create quizzes and play them remotely with other people.
-It is mainly made for teachers who create a
-quiz, so students can compete with their knowledge against each other.
+| Frage am Beamer | Auswertung |
+| --- | --- |
+| ![Frage mit vier farbigen Antworten, jede mit eigener Form](docs/bilder/beamer-frage.webp) | ![Verteilung der Antworten und Bestenliste](docs/bilder/beamer-auswertung.webp) |
 
-## Try it
+| Quizübersicht | Handy |
+| --- | --- |
+| ![Liste der eigenen Quiz mit Kategorien und Filtern](docs/bilder/quizuebersicht.webp) | <img src="docs/bilder/handy.webp" alt="Vier große Antwortflächen auf dem Handy" width="200"> |
 
-There is a hosted version at [classquiz.de](https://classquiz.de?utm_medium=Github&utm_source=Readme). The server is
-located in Karlsruhe, Germany and hosted by [netcup](https://mawoka.eu/redir?token=2), so expect some latency depending
-on your location.
+## Funktionen
 
-## Help/Community
+**Quiz erstellen**
 
-Join our [Matrix Space](https://matrix.to/#/#classquiz:matrix.org) using [element](https://app.element.io)!
+- Fragetypen: Multiple-Choice, Mehrfachauswahl, Zahlenbereich, Reihenfolge, Texteingabe und Abstimmung, dazu Folien ohne Frage
+- Bilder und Videos hochladen oder Bilder bei Pixabay suchen
+- Kategorien: vorgeschlagene Fächer oder eigene Namen wie „Lernfeld 4“
+- Import aus Kahoot! und Excel, Export als Excel- oder ClassQuiz-Datei
 
-## Donating
+**Spielen**
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/K3K3CK3ES)
+- Beitritt per PIN oder QR-Code, ohne Konto
+- Jede Antwort hat Farbe und Form, damit sie auch ohne Farbsehen erkennbar ist
+- Bestenliste, Fernbedienung vom Handy, Ergebnisse zum Herunterladen
+- Übungsmodus zum Lernen ohne laufendes Spiel
 
-<a href="https://liberapay.com/Mawoka/donate"><img src="https://img.shields.io/liberapay/goal/Mawoka.svg?logo=liberapay"></a>
+**Allgemein**
 
-## Self-Host
+- Hell und dunkel, für Beamer, Computer und Handy
+- Anmeldung mit Passwort, auf Wunsch mit zweitem Faktor, Google, GitHub oder eigenem OpenID-Dienst
 
-Please see https://classquiz.de/docs/self-host
+## Was ist anders als im Original?
 
-## Development
+- Neue Gestaltung aller Seiten und neues Icon
+- Kategorien mit Filter in der Quizübersicht und unter „Erkunden“
+- Quizübersicht mit Suche, Sortierung und Anzeige des letzten Spiels
+- Pixabay-Suche auf Deutsch und mit verständlichen Fehlermeldungen
+- E-Mails auf Deutsch oder Englisch, je nach Browser
+- Behobene Fehler bei Kahoot-Import, Videoupload, Captcha, API-Schlüsseln und Zugriffsrechten
 
-See https://classquiz.de/docs/develop
+## Installation
 
-## Translation
+Du brauchst [Docker mit Compose](https://docs.docker.com/compose/install/), Git und eine Adresse mit HTTPS. Vor ClassQuiz gehört also ein Reverse Proxy, der die Verschlüsselung übernimmt und an Port 8000 weiterleitet.
 
-ClassQuiz uses [hosted Weblate](https://hosted.weblate.org/engage/classquiz/)
+**1. Herunterladen**
 
+```bash
+git clone https://github.com/benhe84/ClassQuiz.git
+cd ClassQuiz
+```
 
-<a href="https://hosted.weblate.org/engage/classquiz/">
-<img src="https://hosted.weblate.org/widgets/classquiz/-/frontend/multi-auto.svg" alt="Übersetzungsstatus" />
-</a>
+**2. Einstellungen anlegen**
 
-## Docs
+Erzeuge zuerst einen geheimen Schlüssel:
 
-The docs are online at https://classquiz.de/docs
+```bash
+openssl rand -hex 32
+```
 
-### Things to know about the structure
+Lege dann neben der `docker-compose.yml` eine Datei `docker-compose.override.yml` an. Docker liest sie automatisch mit. Git ignoriert sie, deshalb landen deine Passwörter nicht im Repository, und Aktualisierungen überschreiben sie nicht.
 
-Since this repo is a monorepo, the frontend is located in
-the [`frontend/`](https://github.com/mawoka-myblock/ClassQuiz/tree/master/frontend)-directory.
-The backend-project (Pipfile) is in the root, but all the code is located in
-the [`classquiz/`](https://github.com/mawoka-myblock/ClassQuiz/tree/master/frontend)-folder.
+```yaml
+services:
+  api:
+    environment: &einstellungen
+      SECRET_KEY: "hier den erzeugten Schlüssel einsetzen"
+      ROOT_ADDRESS: "https://quiz.example.de" # ohne / am Ende
 
-#### Tech-Stack
+      MAIL_SERVER: "smtp.example.de"
+      MAIL_PORT: "587"
+      MAIL_ADDRESS: "quiz@example.de"
+      MAIL_USERNAME: "quiz@example.de"
+      MAIL_PASSWORD: "Passwort"
+      SKIP_EMAIL_VERIFICATION: "False" # "True": Konten gelten ohne Bestätigungsmail
 
-##### Backend
+      # PIXABAY_API_KEY: "" # für die Bildersuche, siehe unten
+  worker:
+    environment: *einstellungen
+```
 
-The backend is made with [FastAPI](https://fastapi.tiangolo.com/) (web-framework)
-, [ormar](https://github.com/collerek/ormar/) (ORM)
-, [python-socketio](https://python-socketio.readthedocs.io/en/latest/) (realtime-communication between server and
-client)
+> **Wichtig:** Übernimm den voreingestellten `SECRET_KEY` nicht. Er steht öffentlich im Repository, und wer ihn kennt, kann sich als jeder Nutzer anmelden.
 
-##### Frontend
+**3. Starten**
 
-The frontend is made with [SvelteKit](https://kit.svelte.dev/) (web-framework)
-and [TailwindCSS](https://tailwindcss.com/) (Css-Framework).
+```bash
+docker compose up -d --build
+```
 
-##### External Dependencies
+Der erste Start dauert einige Minuten. Danach läuft ClassQuiz auf Port 8000. Die Datenbank wird automatisch eingerichtet.
 
-Selfhostable:
+### Weitere Einstellungen
 
-- [Meilisearch](https://www.meilisearch.com/) (Search-Server)
-- [Caddy](https://caddyserver.com/) (Reverse Proxy)
-- [Postgres](https://www.postgresql.org/) (Database)
-- [Redis](https://redis.io/) (Cache)
+Diese Werte kommen ebenfalls in die `docker-compose.override.yml`:
 
-Closed-Source 3rd parties:
+| Variable | Zweck |
+| --- | --- |
+| `PIXABAY_API_KEY` | Bildersuche. Den kostenlosen Schlüssel zeigt Pixabay nach der Anmeldung in der [API-Dokumentation](https://pixabay.com/api/docs/) an. |
+| `REGISTRATION_DISABLED` | `"True"` verhindert neue Konten, zum Beispiel sobald das Kollegium angemeldet ist. |
+| `MODS` | Konten, die gemeldete Inhalte prüfen dürfen, zum Beispiel `'["anna", "ben"]'` |
+| `FREE_STORAGE_LIMIT` | Speicherplatz je Konto in Byte, voreingestellt ist rund 1 GB |
+| `HCAPTCHA_KEY` oder `RECAPTCHA_KEY` | Geheimer Schlüssel für das Captcha beim Beitritt |
+| `STORAGE_BACKEND` | `local` für den Ordner `uploads/` oder `s3` für einen S3-Speicher |
 
-- [Mapbox](https://www.mapbox.com/) (maps)
-- [hCaptcha](https://www.hcaptcha.com/) (captcha)
+Einige Schalter der Oberfläche werden beim Bauen festgelegt und stehen in `frontend/Dockerfile`:
 
----
+- `VITE_REGISTRATION_DISABLED` blendet die Registrierung aus. Setze es zusammen mit `REGISTRATION_DISABLED`.
+- `VITE_CAPTCHA_ENABLED` schaltet das Captcha ein. Dazu gehört dein eigener Websiteschlüssel in `VITE_HCAPTCHA` oder `VITE_RECAPTCHA`.
+- `VITE_GOOGLE_AUTH_ENABLED` und `VITE_GITHUB_AUTH_ENABLED` zeigen die Anmeldung über diese Dienste. Die Zugangsdaten dafür sind in der `docker-compose.yml` beschrieben.
 
-## License Note
+## Aktualisieren
 
-This repository is licensed under the [Mozilla Public License 2.0](https://www.mozilla.org/en-US/MPL/2.0/);
+Sichere zuerst die Datenbank und die hochgeladenen Dateien:
 
-please review the license to understand your rights and obligations.[^1]
+```bash
+docker compose exec -T db pg_dump -U postgres classquiz > sicherung.sql
+tar czf uploads.tar.gz uploads
+```
 
-[^1]: I added this note, since people are stealing my software and changing it without providing the source-code.
+Hole dann den neuen Stand und baue alles neu:
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+Änderungen an der Datenbank werden beim Start automatisch übernommen. Lade die Seite danach im Browser mit Strg+F5 neu.
+
+Bewahre die Sicherung außerhalb des Repositorys auf, denn sie enthält personenbezogene Daten.
+
+## Datenschutz in der Schule
+
+Quiz, Ergebnisse und Dateien liegen auf deinem eigenen Server. Verbindungen zu anderen Diensten entstehen durch diese Funktionen:
+
+- **Pixabay:** Dein Server schickt den Suchbegriff. Die Vorschaubilder lädt der Browser der Lehrkraft direkt von Pixabay.
+- **Kahoot!-Import:** Dein Server ruft das Quiz bei Kahoot! ab.
+- **Captcha:** Die Geräte der Schüler verbinden sich mit hCaptcha oder Google, aber nur in Spielen mit eingeschaltetem Captcha.
+- **Anmeldung über Google oder GitHub:** nur, wenn du sie einrichtest.
+
+Im Spiel reicht ein Spitzname. Passe die Datenschutzerklärung unter `frontend/src/routes/docs/privacy-policy` an deine Schule an, denn sie stammt aus dem Originalprojekt.
+
+## Entwicklung
+
+| Ordner | Inhalt |
+| --- | --- |
+| `frontend/` | Oberfläche mit [SvelteKit](https://svelte.dev/docs/kit) und [Tailwind CSS](https://tailwindcss.com/) |
+| `classquiz/` | Backend mit [FastAPI](https://fastapi.tiangolo.com/), [ormar](https://github.com/collerek/ormar/) und [python-socketio](https://python-socketio.readthedocs.io/) |
+| `classquiz/worker/` | Hintergrundaufgaben mit [arq](https://arq-docs.helpmanual.io/) |
+| `migrations/` | Änderungen an der Datenbank mit Alembic |
+
+Dazu kommen [PostgreSQL](https://www.postgresql.org/), [Redis](https://redis.io/), [Meilisearch](https://www.meilisearch.com/) für die Suche und [Caddy](https://caddyserver.com/) als Proxy.
+
+Wie du die Entwicklungsumgebung einrichtest, beschreibt die [Anleitung des Originalprojekts](https://classquiz.de/docs/develop). Verwende dabei die Adresse dieses Repositorys.
+
+**Tests:** Die Backend-Tests brauchen PostgreSQL, Redis und Meilisearch sowie eine leere Datenbank. Alle nötigen Einstellungen stehen in [`.github/workflows/pytest.yml`](.github/workflows/pytest.yml).
+
+```bash
+python -m pytest classquiz/tests
+```
+
+**Oberfläche bauen:**
+
+```bash
+cd frontend
+pnpm install
+pnpm build
+```
+
+## Dank und Lizenz
+
+ClassQuiz stammt von [Mawoka](https://github.com/mawoka-myblock) und vielen Mitwirkenden. Wenn dir das Programm hilft, kannst du das Originalprojekt über [Ko-fi](https://ko-fi.com/K3K3CK3ES) oder [Liberapay](https://liberapay.com/Mawoka/donate) unterstützen.
+
+Der Quelltext steht unter der [Mozilla Public License 2.0](LICENSE). Wer eine veränderte Fassung weitergibt, muss den Quelltext der geänderten Dateien unter derselben Lizenz bereitstellen.
+
+*Kahoot! und das K!-Logo sind Marken von Kahoot! AS. ClassQuiz steht in keiner Verbindung zu Kahoot!*

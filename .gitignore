@@ -14,3 +14,9 @@ survey.json
 export_deta.py
 target/
 data/*
+
+# Eigene Einstellungen und Daten der Installation
+/docker-compose.override.yml
+/uploads/
+/sicherung*.sql
+/uploads*.tar.gz
