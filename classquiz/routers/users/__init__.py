@@ -215,7 +215,7 @@ async def reset_password_with_token(reset_password: ResetPassword, response: Res
 @router.get(
     "/sessions/list",
     response_model=list[UserSession],
-    response_model_exclude={"user", "session_key", "quizs"},
+    response_model_exclude={"__all__": {"user", "session_key", "quizs"}},
 )
 async def list_sessions(user: User = Depends(get_current_user)):
     sessions = await UserSession.objects.filter(user=user).all()
@@ -296,15 +296,15 @@ async def generate_api_key(user: User = Depends(get_current_user)):
     return key.model_dump(include={"key"})
 
 
-@router.get("/api_keys", response_model=list[ApiKey], response_model_include={"key"})
+@router.get("/api_keys", response_model=list[ApiKey], response_model_include={"__all__": {"key"}})
 async def list_api_keys(user: User = Depends(get_current_user)):
     keys = await ApiKey.objects.filter(user=user).all()
     return keys
 
 
 @router.delete("/api_keys")
-async def delete_api_key(api_key: str, _: User = Depends(get_current_user)):
-    key = await ApiKey.objects.get_or_none(key=api_key)
+async def delete_api_key(api_key: str, user: User = Depends(get_current_user)):
+    key = await ApiKey.objects.get_or_none(key=api_key, user=user)
     if key is None:
         raise HTTPException(status_code=404, detail="Key not found")
     await redis.delete(f"apikey:{key.key}")

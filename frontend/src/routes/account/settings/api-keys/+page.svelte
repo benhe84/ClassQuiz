@@ -9,26 +9,36 @@ SPDX-License-Identifier: MPL-2.0
 	import { onMount } from 'svelte';
 	const { t } = getLocalization();
 
-	let api_keys = $state([]);
+	let api_keys: { key: string }[] = $state([]);
 	let loading = $state(true);
 
-	onMount(async () => {
-		const res = await fetch('/api/v1/users/api_keys');
-		if (res.status === 200) api_keys = await res.json();
-		loading = false;
-	});
+	let busy = $state(false);
+	let error = $state(false);
 
-	const add_api_key = async () => {
-		await fetch('/api/v1/users/api_keys', { method: 'POST' });
-		const res = await fetch('/api/v1/users/api_keys');
-		if (res.status === 200) api_keys = await res.json();
+	// Führt die Änderung aus und lädt danach die Liste neu
+	const run = async (url?: string, method?: string) => {
+		busy = true;
+		error = false;
+		try {
+			if (url && !(await fetch(url, { method })).ok) throw new Error();
+			const res = await fetch('/api/v1/users/api_keys');
+			if (!res.ok) throw new Error();
+			api_keys = await res.json();
+		} catch {
+			error = true;
+		} finally {
+			busy = false;
+			loading = false;
+		}
 	};
+
+	onMount(() => run());
+
+	const add_api_key = () => run('/api/v1/users/api_keys', 'POST');
 
 	const delete_api_key = async (key: string) => {
 		if (!confirm($t('design.confirm_key'))) return;
-		await fetch(`/api/v1/users/api_keys?api_key=${key}`, { method: 'DELETE' });
-		const res = await fetch('/api/v1/users/api_keys');
-		if (res.status === 200) api_keys = await res.json();
+		await run(`/api/v1/users/api_keys?api_key=${key}`, 'DELETE');
 	};
 </script>
 
@@ -39,8 +49,14 @@ SPDX-License-Identifier: MPL-2.0
 <SettingsShell>
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<h1 class="section-title">{$t('design.api_keys')}</h1>
-		<button onclick={add_api_key} class="btn btn-secondary">{$t('design.add')}</button>
+		<button onclick={add_api_key} disabled={busy} class="btn btn-secondary"
+			>{$t('design.new_key')}</button
+		>
 	</div>
+	<p class="text-secondary">{$t('design.keys_hint')}</p>
+	{#if error}
+		<p class="text-danger font-semibold" role="alert">{$t('design.keys_error')}</p>
+	{/if}
 	{#if loading}
 		<Spinner />
 	{:else}

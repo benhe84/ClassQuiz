@@ -488,6 +488,9 @@
         "help": "The own format (.cqa) also includes pictures and supports every question type, whereas the excel format only supports voting and multiple-choice questions."
     },
     "design": {
+        "new_key": "Create key",
+        "keys_hint": "Other programs use these keys to read your running games. Keys of other services such as Pixabay belong in the server settings.",
+        "keys_error": "That did not work. Please try again.",
         "bold": "Bold",
         "italic": "Italic",
         "strike": "Strikethrough",

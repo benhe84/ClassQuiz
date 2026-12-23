@@ -1,0 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 benhe84
+
+SPDX-License-Identifier: MPL-2.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<rect width="512" height="512" rx="116" fill="#4338ca"/>
+	<g fill="none" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"><circle cx="212" cy="244" r="126" stroke="#fff"/><path d="M236 308L312 392L426 240" stroke="#4338ca" stroke-width="104"/><path d="M236 308L312 392L426 240" stroke="#ffb020"/></g>
+</svg>

@@ -32,7 +32,7 @@ async def get_user_by_user_id(user_id: UUID):
 
 @router.get(
     "/quizzes/{user_id}",
-    response_model_exclude={"questions", "user_id"},
+    response_model_exclude={"__all__": {"questions", "user_id"}},
     response_model=list[Quiz],
 )
 async def get_quizzes_from_user(user_id: UUID, imported: bool | None = None):

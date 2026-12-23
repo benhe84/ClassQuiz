@@ -521,6 +521,9 @@
         "help": "Das ClassQuiz-Format (.cqa) enthält auch Bilder und unterstützt alle Fragetypen. Das Excel-Format unterstützt nur Abstimmungs- und Multiple-Choice-Fragen."
     },
     "design": {
+        "new_key": "Schlüssel erzeugen",
+        "keys_hint": "Mit diesen Schlüsseln lesen andere Programme deine laufenden Spiele aus. Schlüssel fremder Dienste wie Pixabay gehören in die Einstellungen des Servers.",
+        "keys_error": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
         "bold": "Fett",
         "italic": "Kursiv",
         "strike": "Durchgestrichen",
