@@ -68,6 +68,8 @@ export const dataSchema = yup.object({
 				image: yup.string().nullable().lowercase(),
 				answers: yup.lazy((v) => {
 					if (Array.isArray(v)) {
+						// Noch keine Antwort angelegt
+						if (v.length === 0) return yup.array().min(1, 'validation.min1');
 						if (typeof v[0].right === 'boolean') {
 							return ABCDQuestionSchema;
 						} else if (typeof v[0].case_sensitive === 'boolean') {

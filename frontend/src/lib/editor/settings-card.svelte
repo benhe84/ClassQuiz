@@ -6,6 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 	import type { EditorData } from '$lib/quiz_types';
 	import { getLocalization } from '$lib/i18n';
 	import Spinner from '$lib/Spinner.svelte';
+	import InlineEditor from '$lib/inline-editor.svelte';
 	const { t } = getLocalization();
 
 	let uppyOpen = $state(false);
@@ -28,11 +29,7 @@ SPDX-License-Identifier: MPL-2.0
 
 	<div>
 		<span class="label">{$t('words.title')}</span>
-		{#await import('$lib/inline-editor.svelte')}
-			<Spinner my_20={false} />
-		{:then c}
-			<c.default bind:text={data.title} />
-		{/await}
+		<InlineEditor label={$t('words.title')} bind:text={data.title} />
 	</div>
 
 	<div>

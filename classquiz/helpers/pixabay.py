@@ -3,9 +3,10 @@
 # SPDX-License-Identifier: MPL-2.0
 
 
+import asyncio
 import enum
 
-from aiohttp import ClientSession
+from aiohttp import ClientError, ClientSession, ClientTimeout
 from pydantic import BaseModel
 
 
@@ -17,13 +18,13 @@ class ImageType(str, enum.Enum):
 
 
 class Orientation(str, enum.Enum):
-    all = ("all",)
+    all = "all"
     horizontal = "horizontal"
     vertical = "vertical"
 
 
 class Category(str, enum.Enum):
-    background = "background"
+    backgrounds = "backgrounds"
     fashion = "fashion"
     nature = "nature"
     science = "science"
@@ -90,28 +91,14 @@ class GetImagesParams(BaseModel):
 
 
 class Hit(BaseModel):
+    """Only the fields that are used, so new or removed fields at Pixabay don't break the search."""
+
     id: int
     pageURL: str
-    type: str
-    tags: str
-    previewURL: str
-    previewWidth: int
-    previewHeight: int
+    tags: str = ""
     webformatURL: str
-    webformatWidth: int
-    webformatHeight: int
     largeImageURL: str
-    imageWidth: int
-    imageHeight: int
-    imageSize: int
-    views: int
-    downloads: int
-    collections: int
-    likes: int
-    comments: int
-    user_id: int
-    user: str
-    userImageURL: str
+    user: str = ""
 
 
 class GetImagesResponse(BaseModel):
@@ -120,16 +107,34 @@ class GetImagesResponse(BaseModel):
     hits: list[Hit]
 
 
-class NotFoundError(Exception):
-    pass
+class PixabayError(Exception):
+    """Pixabay didn't answer the request, status is None if it couldn't be reached."""
+
+    def __init__(self, status: int | None = None, message: str = ""):
+        super().__init__(message)
+        self.status = status
+        self.message = message
 
 
 async def get_images(api_key: str, params: GetImagesParams) -> GetImagesResponse:
-    async with (
-        ClientSession() as session,
-        session.get("https://pixabay.com/api/", params={"key": api_key, **params.model_dump()}) as resp,
-    ):
-        if resp.status == 200:
+    query = {k: v for k, v in params.model_dump(mode="json").items() if v != ""}
+    try:
+        async with (
+            ClientSession(timeout=ClientTimeout(total=15)) as session,
+            session.get("https://pixabay.com/api/", params={"key": api_key, **query}) as resp,
+        ):
+            if resp.status != 200:
+                raise PixabayError(resp.status, (await resp.text())[:200])
             return GetImagesResponse.model_validate(await resp.json())
-        else:
-            raise NotFoundError
+    except (ClientError, asyncio.TimeoutError, ValueError) as e:
+        raise PixabayError(message=type(e).__name__) from e
+
+
+async def download_image(url: str) -> tuple[bytes, str]:
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=30)) as session, session.get(url) as resp:
+            if resp.status != 200:
+                raise PixabayError(resp.status)
+            return await resp.read(), resp.headers.get("Content-Type", "").split(";")[0]
+    except (ClientError, asyncio.TimeoutError) as e:
+        raise PixabayError(message=type(e).__name__) from e

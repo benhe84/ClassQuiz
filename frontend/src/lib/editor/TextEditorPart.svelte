@@ -24,7 +24,7 @@ SPDX-License-Identifier: MPL-2.0
 	for (let i = 0; i < data.questions[selected_question].answers.length; i++) {
 		data.questions[selected_question].answers[i] = {
 			answer: data.questions[selected_question].answers[i].answer,
-			case_sensitive: false
+			case_sensitive: data.questions[selected_question].answers[i].case_sensitive ?? false
 		};
 	}
 
@@ -43,6 +43,7 @@ SPDX-License-Identifier: MPL-2.0
 	};
 </script>
 
+<p class="text-secondary mb-3">{$t('design.text_hint')}</p>
 <div class="grid gap-3 sm:grid-cols-2">
 	{#if Array.isArray(data.questions[selected_question].answers)}
 		{#each data.questions[selected_question].answers as answer, index}

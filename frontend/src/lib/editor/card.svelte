@@ -10,6 +10,7 @@ SPDX-License-Identifier: MPL-2.0
 	import { reach } from 'yup';
 	import { dataSchema } from '$lib/yupSchemas';
 	import Spinner from '../Spinner.svelte';
+	import InlineEditor from '$lib/inline-editor.svelte';
 	import { getLocalization } from '$lib/i18n';
 	import MediaComponent from '$lib/editor/MediaComponent.svelte';
 
@@ -83,17 +84,14 @@ SPDX-License-Identifier: MPL-2.0
 			<div>
 				<span class="label">{$t('words.question')} {selected_question + 1}</span>
 				{#key unique}
-					{#await import('$lib/inline-editor.svelte')}
-						<Spinner my_20={false} />
-					{:then c}
-						<c.default
-							large
-							invalid={!reach(dataSchema, 'questions[].question').isValidSync(
-								data.questions[selected_question].question
-							)}
-							bind:text={data.questions[selected_question].question}
-						/>
-					{/await}
+					<InlineEditor
+						large
+						label="{$t('words.question')} {selected_question + 1}"
+						invalid={!reach(dataSchema, 'questions[].question').isValidSync(
+							data.questions[selected_question].question
+						)}
+						bind:text={data.questions[selected_question].question}
+					/>
 				{/key}
 			</div>
 
