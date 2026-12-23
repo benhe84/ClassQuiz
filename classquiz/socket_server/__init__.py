@@ -163,8 +163,8 @@ async def join_game(sid: str, data: dict):
         return
     # +++ START checking captcha +++
     if game_data.captcha_enabled:
-        captcha_res = check_captcha(data.captcha)
-        if not captcha_res:
+        if not await check_captcha(data.captcha):
+            await sio.emit("captcha_failed", room=sid)
             return
     # --- END checking captcha ---
     if await redis.get(f"game_session:{data.game_pin}:players:{data.username}") is not None:

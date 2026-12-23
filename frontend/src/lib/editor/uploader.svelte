@@ -6,17 +6,15 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import { Dashboard as SvelteDashboard } from '@uppy/svelte';
 	import Uppy from '@uppy/core';
-	import DropTarget from '@uppy/drop-target';
+	import German from '@uppy/locales/lib/de_DE.js';
 	import XHRUpload from '@uppy/xhr-upload';
 	import ImageEditor from '@uppy/image-editor';
-	import Dashboard from '@uppy/dashboard';
 	import Compressor from '@uppy/compressor';
 	import { fade } from 'svelte/transition';
 
 	// CSS imports
 	import '@uppy/core/dist/style.css';
 	import '@uppy/dashboard/dist/style.css';
-	import '@uppy/drop-target/dist/style.css';
 	import '@uppy/image-editor/dist/style.css';
 	import type { EditorData } from '../quiz_types';
 	import { getLocalization } from '$lib/i18n';
@@ -40,7 +38,7 @@ SPDX-License-Identifier: MPL-2.0
 	} = $props();
 
 	// eslint-disable-next-line no-undef
-	let video_popup: undefined | WindowProxy = $state(undefined);
+	let video_popup: undefined | WindowProxy = $state.raw(undefined);
 
 	let selected_type: AvailableUploadTypes | null = $state(null);
 
@@ -56,67 +54,81 @@ SPDX-License-Identifier: MPL-2.0
 		Pixabay
 	}
 
-	const uppy = new Uppy()
-		.use(DropTarget, {
-			target: document.body
-		})
-		.use(Dashboard)
-		.use(ImageEditor, {
-			target: Dashboard,
-			quality: 0.8
-		})
+	const uppy = new Uppy({
+		locale: $t('design.uppy_locale') === 'de' ? German : undefined,
+		restrictions: {
+			maxFileSize: 10_490_000,
+			maxNumberOfFiles: 1,
+			allowedFileTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+		}
+	})
+		.use(ImageEditor, { quality: 0.8 })
 		.use(Compressor, {
 			quality: 0.6
 		})
 		.use(XHRUpload, {
 			endpoint: `/api/v1/storage/`
 		});
-	const properties = {
-		inline: true,
-		restrictions: {
-			maxFileSize: 10_490_000,
-			maxNumberOfFiles: 1,
-			allowedFileTypes: ['image/*']
-			// allowedFileTypes: ['.gif', '.jpg', '.jpeg', '.png', '.svg', '.webp']
-		}
-	};
-	let image_id: string;
-	uppy.on('upload-success', (file, response) => {
-		image_id = response.body.id;
-	});
-	uppy.on('complete', (_) => {
-		if (selected_question === undefined) {
-			data.cover_image = image_id;
-		} else if (selected_question === -1) {
-			data.background_image = image_id;
-		} else {
-			data.questions[selected_question].image = image_id;
-		}
+	const dashboard_props = {
+		width: '100%',
+		height: 420,
+		proudlyDisplayPoweredByUppy: false,
+		theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+	} as const;
 
+	const set_media = (id: string) => {
+		if (selected_question === undefined) {
+			data.cover_image = id;
+		} else if (selected_question === -1) {
+			data.background_image = id;
+		} else {
+			data.questions[selected_question].image = id;
+		}
 		modalOpen = false;
 		selected_type = null;
+	};
+
+	uppy.on('complete', (result) => {
+		// Bei einem Fehler bleibt das Fenster offen, dort lässt sich der Upload wiederholen
+		const id = result.successful?.[0]?.response?.body?.id;
+		if (id) set_media(String(id));
 	});
 
 	onMount(() => {
-		window.addEventListener('storage', (e) => {
-			if (e.key !== 'video_upload_id') {
-				return;
-			}
+		const on_storage = (e: StorageEvent) => {
+			// Nur das Feld reagiert, das das Videofenster geöffnet hat
+			if (e.key !== 'video_upload_id' || !e.newValue || !video_popup) return;
 			localStorage.removeItem('video_upload_id');
-			data.questions[selected_question].image = e.newValue;
-			selected_type = null;
-		});
+			video_popup = undefined;
+			set_media(e.newValue);
+		};
+		const on_keydown = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') {
+				modalOpen = false;
+				selected_type = null;
+			}
+		};
+		window.addEventListener('storage', on_storage);
+		window.addEventListener('keydown', on_keydown);
+		return () => {
+			window.removeEventListener('storage', on_storage);
+			window.removeEventListener('keydown', on_keydown);
+			uppy.destroy();
+		};
 	});
 
-	const upload_video = async () => {
-		video_popup = window.open(
-			'/edit/videos',
-			'_blank',
-			'popup=true,toolbar=false,menubar=false,location=false,'
-		);
-		video_popup.addEventListener('beforeunload', () => {
-			video_popup = undefined;
-		});
+	const upload_video = () => {
+		const popup = window.open('/edit/videos', '_blank', 'popup=true,width=720,height=640');
+		if (!popup) return;
+		video_popup = popup;
+		// Schließt jemand das Fenster vorzeitig, soll der Knopf wieder erscheinen
+		const timer = setInterval(() => {
+			if (!popup.closed) return;
+			clearInterval(timer);
+			setTimeout(() => {
+				if (video_popup === popup) video_popup = undefined;
+			}, 1000);
+		}, 500);
 	};
 
 	const handle_on_click = (e: Event) => {
@@ -125,14 +137,6 @@ SPDX-License-Identifier: MPL-2.0
 			selected_type = null;
 		}
 	};
-	onMount(() => {
-		window.addEventListener('keydown', (e: KeyboardEvent) => {
-			if (e.key === 'Escape') {
-				modalOpen = false;
-				selected_type = null;
-			}
-		});
-	});
 </script>
 
 {#if modalOpen}
@@ -150,7 +154,9 @@ SPDX-License-Identifier: MPL-2.0
 		>
 			<div class="flex items-center justify-between gap-4">
 				<h1 class="text-2xl font-bold">
-					{#if selected_type === AvailableUploadTypes.Video}
+					{#if selected_type === AvailableUploadTypes.Image}
+						{$t('design.upload_image')}
+					{:else if selected_type === AvailableUploadTypes.Video}
 						{$t('uploader.upload_a_video')}
 					{:else if selected_type === AvailableUploadTypes.Library}
 						{$t('words.library')}
@@ -185,7 +191,7 @@ SPDX-License-Identifier: MPL-2.0
 					</button>
 				</div>
 			{:else if selected_type === AvailableUploadTypes.Image}
-				<SvelteDashboard {uppy} width="100%" {properties} />
+				<SvelteDashboard {uppy} props={dashboard_props} plugins={['ImageEditor']} />
 			{:else if selected_type === AvailableUploadTypes.Video}
 				{#if video_popup}
 					<p>{$t('uploader.upload_video_popup_notice')}</p>
@@ -215,3 +221,15 @@ SPDX-License-Identifier: MPL-2.0
 	</svg>
 	{$t('uploader.add_image')}
 </button>
+
+<style>
+	:global(.uppy-Root .uppy-c-btn-primary) {
+		min-height: 2.75rem;
+		border-radius: 0.75rem;
+		background-color: var(--primary) !important;
+		font-weight: 700;
+	}
+	:global(.uppy-Root) {
+		font-family: var(--font-sans);
+	}
+</style>

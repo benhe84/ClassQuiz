@@ -52,6 +52,7 @@ async def test_local():
     await storage_tester(storage)
 
 
+@pytest.mark.network
 @pytest.mark.asyncio
 async def test_minio():
     storage: Storage = Storage(

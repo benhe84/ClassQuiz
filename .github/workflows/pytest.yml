@@ -2,53 +2,55 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
-# .github/workflows/app.yaml
 name: PyTest
 on:
   push:
     paths:
       - "classquiz/**"
+      - "migrations/**"
+      - "requirements.txt"
+      - ".github/workflows/pytest.yml"
+  pull_request:
   workflow_dispatch:
 
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-
+    services:
+      postgres:
+        image: postgres:14-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: classquiz
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:alpine
+        ports: ["6379:6379"]
+      meilisearch:
+        image: getmeili/meilisearch:v0.28.0
+        ports: ["7700:7700"]
+    # Only used for this test run
+    env:
+      DB_URL: postgresql://postgres:test@localhost:5432/classquiz
+      REDIS: redis://localhost:6379/0?decode_responses=True
+      MEILISEARCH_URL: http://localhost:7700
+      SECRET_KEY: only-for-tests
+      MAIL_ADDRESS: test@example.com
+      MAIL_USERNAME: test
+      MAIL_PASSWORD: test
+      MAIL_SERVER: localhost
+      MAIL_PORT: "587"
+      SKIP_EMAIL_VERIFICATION: "True"
+      STORAGE_BACKEND: local
+      STORAGE_PATH: /tmp/storage
     steps:
-      - name: Check out repository code
-        uses: actions/checkout@v3
-      - name: Install pipenv
-        run: pipx install pipenv
-
-      # Setup Python (faster than using Python container)
-      - name: Setup Python
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
-          cache: 'pipenv'
-      - run: pipenv install --dev
-      - name: Prepare tests
-        run: |
-          echo ${{ secrets.DOTENV }} | base64 --decode > .env
-          set -o allexport; source .env; set +o allexport
-          chmod +x run_tests.sh
-      - name: Run tests
-        run: |
-          ./run_tests.sh a
-          pipenv run coverage xml
-#      - name: Report results to DeepSource
-#        run: |
-#          # Install deepsource CLI
-#               curl https://deepsource.io/cli | sh
-#
-#          # From the root directory, run the report coverage command
-#               ./bin/deepsource report --analyzer test-coverage --key python --value-file ./coverage.xml
-#
-#        env:
-#          DEEPSOURCE_DSN: ${{ secrets.DEEPSOURCE_DSN }}
-
-      - name: Upload Coverage to Codecov
-        uses: codecov/codecov-action@v2
-        with:
-          files: ./coverage.xml
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y libpq-dev libmagic1
+      - run: pip install -r requirements.txt pytest pytest-asyncio
+      - run: mkdir -p /tmp/storage && PYTHONPATH=. alembic upgrade head
+      - run: python -m pytest classquiz/tests

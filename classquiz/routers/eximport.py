@@ -14,7 +14,7 @@ from aiohttp import ClientSession
 from fastapi import APIRouter, Depends, File, UploadFile, HTTPException
 from fastapi.responses import StreamingResponse
 from classquiz.auth import get_current_user
-from classquiz.config import storage, settings, arq
+from classquiz.config import storage, settings, arq, ALLOWED_MIME_TYPES
 from classquiz.db.models import Quiz, User, StorageItem, QuizQuestionType, QuizQuestion
 import gzip
 import urllib.parse
@@ -91,23 +91,25 @@ async def import_quiz(file: UploadFile = File(), user: User = Depends(get_curren
     if user.storage_used > settings.free_storage_limit:
         raise HTTPException(status_code=409, detail="Storage limit reached")
     data = await file.read()
-    [split_data, images] = data.split(quiz_delimiter)
+    try:
+        split_data, images = data.split(quiz_delimiter, 1)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Not a ClassQuiz file")
     decompressed_quiz = gzip.decompress(split_data)
     quiz_dict = json.loads(decompressed_quiz.decode("utf-8"))
     image_splits = images.split(image_delimiter)
     quiz_id = uuid.uuid4()
     image_urls = {}
-    print(len(data))
     for image_split in image_splits:
         res = image_split.split(image_index_delimiter)
         if len(res) != 2:
             continue
         [index, image_data] = res
-        print(len(image_data))
         img_data = io.BytesIO(image_data)
         mime_type = magic.from_buffer(img_data.read(2048), mime=True)
+        if mime_type not in ALLOWED_MIME_TYPES:
+            mime_type = "application/octet-stream"
         img_data.seek(0)
-        print(mime_type)
         index = int(index.decode("utf-8"))
         file_id = uuid.uuid4()
         file_obj = StorageItem(

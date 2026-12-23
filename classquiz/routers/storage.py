@@ -10,10 +10,10 @@ from fastapi.responses import StreamingResponse, RedirectResponse
 from pydantic import BaseModel
 
 from classquiz.auth import get_current_user
+from classquiz.cache import clear_cache_for_account
 from classquiz.config import settings, storage, arq, ALLOWED_MIME_TYPES
 from classquiz.db.models import User, StorageItem, PublicStorageItem, UpdateStorageItem, PrivateStorageItem
 from classquiz.helpers import check_image_string
-from classquiz.storage.errors import DownloadingFailedError
 from uuid import uuid4, UUID
 
 settings = settings()
@@ -41,9 +41,8 @@ async def download_file(file_name: str):
     if not checked_image_string[0]:
         raise HTTPException(status_code=400, detail="Invalid file name")
     if checked_image_string[1] is not None:
-        item = await StorageItem.objects.get_or_none(id=checked_image_string[1])
+        item = await StorageItem.objects.get_or_none(id=checked_image_string[1], deleted_at=None)
         if item is None:
-            print("Item not found")
             raise HTTPException(status_code=404, detail="File not found")
         file_name = item.storage_path
         if file_name is None:
@@ -53,18 +52,18 @@ async def download_file(file_name: str):
             return RedirectResponse(url=await storage.get_url(file_name, 300))
         else:
             return RedirectResponse(url=await storage.get_url(file_name, 300), headers=headers_from_storage_item(item))
-    try:
-        download = storage.download(file_name)
-    except DownloadingFailedError:
-        print("error")
+    if await storage.get_file_size(file_name) is None:
         raise HTTPException(status_code=404, detail="File not found")
-    if download is None:
-        print("dload is none")
-        raise HTTPException(status_code=404, detail="File not found")
+    download = storage.download(file_name)
     media_type = "image/*"
     if item is not None:
         media_type = item.mime_type
-    headers = {"Cache-Control": "public, immutable, max-age=31536000"}
+    headers = {
+        "Cache-Control": "public, immutable, max-age=31536000",
+        # Uploaded files must never be able to run scripts on this site
+        "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; media-src 'self'",
+        "X-Content-Type-Options": "nosniff",
+    }
     if item is not None:
         headers = {**headers, **headers_from_storage_item(item)}
 
@@ -148,6 +147,8 @@ async def upload_file(file: UploadFile = File(), user: User = Depends(get_curren
 
 @router.post("/raw")
 async def upload_raw_file(request: Request, user: User = Depends(get_current_user)) -> PublicStorageItem:
+    if request.headers.get("Content-Type") not in ALLOWED_MIME_TYPES:
+        raise HTTPException(status_code=422, detail="Unsupported")
     if user.storage_used > settings.free_storage_limit:
         raise HTTPException(status_code=409, detail="Storage limit reached")
     file_id = uuid4()
@@ -193,10 +194,13 @@ async def mark_file_as_deleted(file_id: UUID, user: User = Depends(get_current_u
     storage_path = file_data.storage_path
     if storage_path is None:
         storage_path = file_data.id.hex
-    await storage.delete(storage_path)
+    await storage.delete([storage_path])
     file_data.deleted_at = datetime.now()
     await file_data.update()
-    return
+    db_user = await User.objects.get(id=user.id)
+    await db_user.update(storage_used=max(0, db_user.storage_used - file_data.size))
+    # The cached user would keep the old storage usage
+    await clear_cache_for_account(db_user)
 
 
 @router.put("/meta/{file_id}")
@@ -243,6 +247,7 @@ async def get_latest_images(count: int = 50, user: User = Depends(get_current_us
     count = min(count, 50)
     items = (
         await StorageItem.objects.filter(user=user)
+        .filter(StorageItem.deleted_at == None)  # noqa: E711
         .limit(count)
         .select_related([StorageItem.quizzes, StorageItem.quiztivities])
         .order_by(StorageItem.uploaded_at.desc())

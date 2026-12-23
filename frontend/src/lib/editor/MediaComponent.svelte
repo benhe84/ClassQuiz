@@ -44,11 +44,13 @@ SPDX-License-Identifier: MPL-2.0
 			type = 'video';
 		} else {
 			type = 'img';
-			thumbhash_data = thumbHashToDataURL(base64ToBytes(res.headers.get('x-thumbhash')));
+			const thumbhash = res.headers.get('x-thumbhash');
+			if (thumbhash) thumbhash_data = thumbHashToDataURL(base64ToBytes(thumbhash));
+			const alt_text = res.headers.get('X-Alt-Text');
 			const data = await fetch(`/api/v1/storage/download/${src}`);
 			img_data = {
 				data: URL.createObjectURL(await data.blob()),
-				alt_text: new TextDecoder().decode(base64ToBytes(res.headers.get('X-Alt-Text')))
+				alt_text: alt_text ? new TextDecoder().decode(base64ToBytes(alt_text)) : ''
 			};
 			thumbhash_data = undefined;
 		}
@@ -66,13 +68,13 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 {#await media}
-	<img src={thumbhash_data} class={`${css_classes} ${added_thumbhash_classes}`} />
+	<img src={thumbhash_data} alt="" class={`${css_classes} ${added_thumbhash_classes}`} />
 {:then data}
 	{#if type === 'img'}
 		<img
 			in:fade|global={{ duration: 300 }}
 			src={img_data.data}
-			alt={img_data.alt_text ?? 'Not available'}
+			alt={img_data.alt_text}
 			class={css_classes}
 			onclick={() => open_fullscreen()}
 		/>
@@ -96,13 +98,13 @@ SPDX-License-Identifier: MPL-2.0
 
 {#if fullscreen_open}
 	<div
-		class="fixed top-0 left-0 z-50 w-screen h-screen bg-black/50 fle p-2"
+		class="fixed top-0 left-0 z-50 w-screen h-screen bg-black/50 flex p-2"
 		transition:fade|global={{ duration: 80 }}
 		onclick={() => (fullscreen_open = false)}
 	>
 		<img
 			src={img_data.data}
-			alt={img_data.alt_text ?? 'Not available'}
+			alt={img_data.alt_text}
 			class="object-cover rounded-sm m-auto max-h-full max-w-full"
 		/>
 	</div>

@@ -5,16 +5,16 @@
 """Tests for bugs which already happened once. They need the same services as test_server.py."""
 
 import asyncio
+import re
 import uuid
 
 import pyotp
 import pytest
 from fastapi.testclient import TestClient
 
-from classquiz import app
 from classquiz.db.models import AnswerData, AnswerDataList, TextQuizAnswer
 from classquiz.routers.results import get_percent_right
-from classquiz.socket_server import add_answer
+from classquiz.socket_server import add_answer, helpers
 from classquiz.socket_server.helpers import check_text_question
 
 PASSWORD = "geheim1234"
@@ -33,10 +33,9 @@ QUIZ = {
 }
 
 
-@pytest.fixture(scope="module")
-def server():
-    with TestClient(app) as client:
-        yield client
+@pytest.fixture
+def server(test_client):
+    return test_client
 
 
 def register(server: TestClient) -> tuple[str, dict]:
@@ -161,6 +160,63 @@ def test_simultaneous_answers_are_all_stored(server):
 )
 def test_text_answers_ignore_spaces(answer, case_sensitive, expected):
     assert check_text_question(answer, [TextQuizAnswer(answer="print", case_sensitive=case_sensitive)]) is expected
+
+
+def test_captcha_is_checked(server, monkeypatch):
+    requests = []
+
+    class Response:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            pass
+
+        async def json(self, **_):
+            return {"success": requests[-1]["response"] == "valid"}
+
+    def post(_self, _url, data):
+        requests.append(data)
+        return Response()
+
+    async def check(token):
+        return await helpers.check_captcha(token)
+
+    assert server.portal.call(check, None) is True  # no provider is configured
+    monkeypatch.setattr(helpers.settings, "hcaptcha_key", "secret")
+    monkeypatch.setattr(helpers.aiohttp.ClientSession, "post", post)
+    assert server.portal.call(check, None) is False
+    assert server.portal.call(check, "invalid") is False
+    assert server.portal.call(check, "valid") is True
+    assert requests[-1] == {"response": "valid", "secret": "secret"}
+
+
+@pytest.mark.parametrize(
+    "browser,subject", [("de-DE,de;q=0.9", "Passwort zurücksetzen"), ("en", "Reset your password")]
+)
+def test_reset_link_works_only_once(server, sent_mails, browser, subject):
+    email, _ = register(server)
+    request(
+        server, "POST", "/api/v1/users/forgot-password", json={"email": email}, headers={"Accept-Language": browser}
+    )
+    mail = sent_mails[-1]
+    assert mail["To"] == email
+    assert mail["Subject"] == subject
+    token = re.search(r"token=([0-9a-f]+)", mail.get_body(("plain",)).get_content())[1]
+    assert token in mail.get_body(("html",)).get_content()
+    body = {"token": token, "password": "neues-passwort"}
+    assert request(server, "POST", "/api/v1/users/reset-password", json=body).status_code == 200
+    assert request(server, "POST", "/api/v1/users/reset-password", json=body).status_code == 400
+
+
+def test_excel_import_does_not_change_other_quizzes(server):
+    _, cookies = register(server)
+    quiz = create_quiz(server, cookies, description="Beschreibung")
+    excel = request(server, "GET", f"/api/v1/eximport/excel/{quiz}", cookies).content
+    resp = request(server, "POST", "/api/v1/quiz/excel-import", cookies, files={"file": ("quiz.xlsx", excel)})
+    assert resp.status_code == 200, resp.text
+    overview = request(server, "GET", "/api/v1/quiz/overview", cookies).json()
+    assert [q["question_count"] for q in overview] == [1, 1]
 
 
 def test_percent_right_ignores_votings():

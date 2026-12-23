@@ -49,13 +49,13 @@ example_quiz = {
         {
             "type": "ABCD",
             "question": "Is ClassQuiz cool?",
-            "time": 10,
+            "time": "10",
             "answers": [{"right": True, "answer": "Yes"}, {"right": False, "answer": "No"}],
         },
         {
             "type": "ABCD",
             "question": "Do you like open source?",
-            "time": 5,
+            "time": "5",
             "image": None,
             "answers": [
                 {"right": True, "answer": "Yes"},
@@ -108,7 +108,8 @@ example_quiztivity = {
 # 'answer': 'Anwendungsprogramme', 'right': True}]}
 
 
-@pytest.fixture(scope="module")
+# One client for all tests, because the connection to Redis belongs to its event loop
+@pytest.fixture(scope="session")
 def test_client() -> Generator:
     with TestClient(fastapi_app) as testclient:
         yield testclient

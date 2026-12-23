@@ -92,88 +92,25 @@ class _Entity(BaseModel):
     card: Card
 
 
-class _Origin(BaseModel):
-    x: int
-    y: int
+class Choice(BaseModel):
+    # Answers can also consist of just an image
+    answer: str | None = None
+    correct: bool = False
 
 
-class _Crop(BaseModel):
-    origin: _Origin
-    target: _Origin
-    circular: bool
-
-
-class _LanguageInfo(BaseModel):
-    language: str
-    lastUpdatedOn: int
-    readAloudSupported: bool
-
-
-class _Metadata(BaseModel):
-    access: _Access
-    duplicationProtection: bool | None = None
-    lastEdit: _LastEdit | None = None
-
-
-class _Parent(BaseModel):
-    id: UUID
-    creator_username: str
-
-
-class _Choice(BaseModel):
-    answer: str
-    correct: bool
-    languageInfo: _LanguageInfo | None = None
-
-
-class _Video(BaseModel):
-    startTime: float
-    endTime: float
-    service: str
-    full_url: str | None = None
-    id: str | None = None
-
-
-class _Question(BaseModel):
-    type: str
-    question: str
-    time: int
-    points: bool | None = None
-    pointsMultiplier: int | None = None
-    choices: list[_Choice]
+class Question(BaseModel):
+    # Slides, for example, have neither a question nor answers
+    type: str = "quiz"
+    question: str | None = None
+    time: int | None = None
+    choices: list[Choice] | None = None
     image: str | None = None
-    imageMetadata: _ImageMetadata | None = None
-    resources: str | None = None
-    video: _Video
-    questionFormat: int
-    languageInfo: _LanguageInfo | None = None
-    media: list[Any]
 
 
 class Kahoot(BaseModel):
-    uuid: UUID
-    language: str
-    creator: UUID
-    creator_username: str
-    compatibilityLevel: int
-    creator_primary_usage: str
-    folderId: UUID | None = None
-    visibility: int
-    difficulty: int | None = None
-    audience: str
+    """Only the fields which are needed for the import. Kahoot adds and removes the others from time to time."""
+
     title: str
-    description: str
-    quizType: str
-    tags: str | None | list[str] = None
+    description: str | None = None
     cover: str | None = None
-    coverMetadata: _CoverMetadata | dict[None, None] | None = None
-    questions: list[_Question]
-    metadata: _Metadata
-    parent: _Parent | None = None
-    resources: str | None = None
-    slug: str
-    languageInfo: _LanguageInfo | None = None
-    inventoryItemIds: list[Any]
-    type: str
-    created: int
-    modified: int
+    questions: list[Question]

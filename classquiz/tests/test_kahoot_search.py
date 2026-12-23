@@ -8,6 +8,7 @@ import pytest
 from classquiz.kahoot_importer.search import search
 
 
+@pytest.mark.network
 @pytest.mark.asyncio
 @pytest.mark.order(-2)
 async def test_search():

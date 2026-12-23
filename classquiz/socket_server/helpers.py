@@ -15,42 +15,32 @@ from classquiz.db.models import (
 from classquiz.socket_server.models import SubmitAnswerData
 from .models import SubmitAnswerDataOrderType
 
+settings = settings()
 
-async def check_captcha(captcha_data: str) -> bool:
-    async with aiohttp.ClientSession() as session:
-        try:
-            if settings.hcaptcha_key is not None:
-                try:
-                    async with session.post(
-                        "https://hcaptcha.com/siteverify",
-                        data={
-                            "response": captcha_data,
-                            "secret": settings.hcaptcha_key,
-                        },
-                    ) as resp:
-                        resp_data = await resp.model_dump_json()
-                        if not resp_data["success"]:
-                            return
-                except KeyError:
-                    return False
-            elif settings.recaptcha_key is not None:
-                async with session.post(
-                    "https://www.google.com/recaptcha/api/siteverify",
-                    data={
-                        "secret": settings.recaptcha_key,
-                        "response": captcha_data,
-                    },
-                ) as resp:
-                    try:
-                        resp_data = await resp.model_dump_json()
-                        if not resp_data["success"]:
-                            return False
-                    except KeyError:
-                        return False
-        except TypeError:
-            pass
-            return False
-    return True
+
+HCAPTCHA_VERIFY_URL = "https://api.hcaptcha.com/siteverify"
+RECAPTCHA_VERIFY_URL = "https://www.google.com/recaptcha/api/siteverify"
+
+
+async def check_captcha(captcha_data: str | None) -> bool:
+    """Asks the captcha provider whether the token is valid. Without a configured provider, everyone may pass."""
+    if settings.hcaptcha_key:
+        url, secret = HCAPTCHA_VERIFY_URL, settings.hcaptcha_key
+    elif settings.recaptcha_key:
+        url, secret = RECAPTCHA_VERIFY_URL, settings.recaptcha_key
+    else:
+        return True
+    if not captcha_data:
+        return False
+    try:
+        async with (
+            aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session,
+            session.post(url, data={"response": captcha_data, "secret": secret}) as resp,
+        ):
+            return (await resp.json(content_type=None)).get("success") is True
+    except (aiohttp.ClientError, TimeoutError, ValueError, AttributeError) as e:
+        print("Captcha could not be verified:", repr(e))
+        return False
 
 
 def check_answer(game_data: PlayGame, data: SubmitAnswerData) -> (bool, str):

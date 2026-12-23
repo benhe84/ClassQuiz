@@ -32,13 +32,19 @@
 		});
 
 		if (res.status === 200) {
+			const skipped = parseInt(res.headers.get('X-Skipped-Questions') ?? '0');
+			if (skipped > 0) alert($t('design.kahoot_skipped', { n: skipped }));
 			window.location.href = '/dashboard';
+		} else if (res.status === 404) {
+			alert($t('design.kahoot_missing'));
+		} else if (res.status === 409) {
+			alert($t('design.storage_full'));
 		} else if (res.status === 400) {
-			alert("This quiz isn't supported yet!");
+			alert($t('design.kahoot_unsupported'));
 		} else if (res.status === 403) {
-			alert('Quiz is probably private!');
+			alert($t('design.kahoot_private'));
 		} else {
-			alert(`Kahoot replied with ${res.status}`);
+			alert($t('design.kahoot_unreachable'));
 		}
 
 		is_loading = false;
@@ -64,7 +70,7 @@
 				body: formdata
 			});
 		} else {
-			alert('Wrong file type');
+			alert($t('design.wrong_file'));
 			is_loading = false;
 			return;
 		}
@@ -72,7 +78,7 @@
 		if (res.status === 200) {
 			window.location.href = '/dashboard';
 		} else {
-			alert('Import failed');
+			alert($t('design.import_failed'));
 		}
 
 		is_loading = false;

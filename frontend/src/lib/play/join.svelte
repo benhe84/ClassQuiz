@@ -7,7 +7,6 @@ SPDX-License-Identifier: MPL-2.0
 	import { socket } from '$lib/socket';
 	import { onDestroy, onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import * as Sentry from '@sentry/browser';
 	import { getLocalization } from '$lib/i18n';
 	import Cookies from 'js-cookie';
 
@@ -30,41 +29,58 @@ SPDX-License-Identifier: MPL-2.0
 	let captcha_enabled = $state();
 	let hcaptchaSitekey = import.meta.env.VITE_HCAPTCHA;
 
-	let hcaptcha = {
-		execute: async (_a, _b) => ({ response: '' }),
-		render: (_a, _b) => {}
+	const recaptchaSitekey = import.meta.env.VITE_RECAPTCHA;
+	let hcaptchaWidgetID: string | undefined;
+	let joining = $state(false);
+
+	const load_script = (src: string) =>
+		new Promise<void>((resolve, reject) => {
+			const script = document.createElement('script');
+			script.src = src;
+			script.async = true;
+			script.onload = () => resolve();
+			script.onerror = () => reject(new Error(`${src} could not be loaded`));
+			document.head.append(script);
+		});
+
+	// Der Captcha-Dienst wird erst geladen, wenn das Spiel wirklich ein Captcha verlangt
+	let captcha_ready: Promise<void> | undefined;
+	const prepare_captcha = async () => {
+		if (hcaptchaSitekey) {
+			await load_script('https://js.hcaptcha.com/1/api.js?render=explicit');
+			hcaptchaWidgetID = window.hcaptcha.render('hcaptcha', {
+				sitekey: hcaptchaSitekey,
+				size: 'invisible',
+				theme: 'dark'
+			});
+		} else if (recaptchaSitekey) {
+			await load_script(`https://www.google.com/recaptcha/api.js?render=${recaptchaSitekey}`);
+			await new Promise<void>((resolve) => window.grecaptcha.ready(resolve));
+		}
 	};
-	let hcaptchaWidgetID;
 
-	onMount(() => {
-		if (browser) {
-			prefetch_username();
-			hcaptcha = window.hcaptcha;
-			if (hcaptcha.render) {
-				hcaptchaWidgetID = hcaptcha.render('hcaptcha', {
-					sitekey: hcaptchaSitekey,
-					size: 'invisible',
-					theme: 'dark'
-				});
-			}
+	const get_captcha_token = async (): Promise<string | undefined> => {
+		if (!captcha_enabled) return undefined;
+		captcha_ready ??= prepare_captcha();
+		await captcha_ready;
+		if (hcaptchaSitekey) {
+			const { response } = await window.hcaptcha.execute(hcaptchaWidgetID, { async: true });
+			return response;
 		}
-	});
-
-	onDestroy(() => {
-		if (browser) {
-			hcaptcha = {
-				execute: async () => ({ response: '' }),
-				render: () => {}
-			};
+		if (recaptchaSitekey) {
+			return await window.grecaptcha.execute(recaptchaSitekey, { action: 'submit' });
 		}
-	});
+		return undefined;
+	};
 
-	const prefetch_username = async () => {
+	onMount(prefetch_username);
+
+	async function prefetch_username() {
 		const res = await fetch('/api/v1/users/me');
 		if (res.status !== 200) return;
 		const json = await res.json();
 		username = json.username;
-	};
+	}
 
 	const set_game_pin = async () => {
 		let process_var;
@@ -83,12 +99,12 @@ SPDX-License-Identifier: MPL-2.0
 			custom_field = json.custom_field;
 		}
 		if (res.status === 404) {
-			if (browser) alert('Spiel nicht gefunden');
+			if (browser) alert($t('design.game_not_found'));
 			game_pin = '';
 			return;
 		}
 		if (res.status !== 200) {
-			alert('Unbekannter Fehler');
+			alert($t('words.error'));
 			return;
 		}
 	};
@@ -99,55 +115,44 @@ SPDX-License-Identifier: MPL-2.0
 
 	const setUsername = async (e: Event) => {
 		e.preventDefault();
-		if (username.length <= 3) return;
-		let captcha_resp: string;
+		if (joining || username.length <= 3) return;
 		if (Cookies.get('kicked')) {
 			console.log("%cYou're Banned!", 'font-size:6rem');
 			return;
 		}
-		if (captcha_enabled) {
-			if (hcaptchaSitekey) {
-				try {
-					const { response } = await hcaptcha.execute(hcaptchaWidgetID, { async: true });
-					captcha_resp = response;
-					socket.emit('join_game', {
-						username,
-						game_pin,
-						captcha: captcha_resp,
-						custom_field: custom_field ? custom_field_value : undefined
-					});
-				} catch (e) {
-					if (import.meta.env.VITE_SENTRY !== null) Sentry.captureException(e);
-					alert('Captcha fehlgeschlagen!');
-					window.location.reload();
-				}
-			} else if (import.meta.env.VITE_RECAPTCHA) {
-				grecaptcha.ready(() => {
-					grecaptcha
-						.execute(import.meta.env.VITE_RECAPTCHA, { action: 'submit' })
-						.then((token) => {
-							socket.emit('join_game', {
-								username,
-								game_pin,
-								captcha: token,
-								custom_field: custom_field ? custom_field_value : undefined
-							});
-						});
-				});
-			}
-		} else {
+		joining = true;
+		try {
+			const captcha = await get_captcha_token();
 			socket.emit('join_game', {
 				username,
 				game_pin,
-				captcha: undefined,
+				captcha,
 				custom_field: custom_field ? custom_field_value : undefined
 			});
+			// Nach einer Ablehnung (z. B. Name vergeben) soll man es erneut versuchen können
+			setTimeout(() => (joining = false), 1500);
+		} catch (error) {
+			console.error(error);
+			captcha_ready = undefined;
+			joining = false;
+			alert($t('design.captcha_failed'));
 		}
 	};
 
-	socket.on('game_not_found', () => {
+	const on_captcha_failed = () => {
+		joining = false;
+		if (hcaptchaWidgetID !== undefined) window.hcaptcha.reset(hcaptchaWidgetID);
+		alert($t('design.captcha_failed'));
+	};
+	const on_game_not_found = () => {
 		game_pin = '';
-		if (browser) alert('Spiel nicht gefunden');
+		alert($t('design.game_not_found'));
+	};
+	socket.on('captcha_failed', on_captcha_failed);
+	socket.on('game_not_found', on_game_not_found);
+	onDestroy(() => {
+		socket.off('captcha_failed', on_captcha_failed);
+		socket.off('game_not_found', on_game_not_found);
 	});
 
 	$effect(() => {
@@ -156,17 +161,6 @@ SPDX-License-Identifier: MPL-2.0
 		game_pin = cleaned;
 	});
 </script>
-
-<svelte:head>
-	{#if captcha_enabled && hcaptchaSitekey}
-		<script src="https://js.hcaptcha.com/1/api.js" async defer></script>
-	{/if}
-	{#if import.meta.env.VITE_RECAPTCHA && captcha_enabled}
-		<script
-			src="https://www.google.com/recaptcha/api.js?render={import.meta.env.VITE_RECAPTCHA}"
-		></script>
-	{/if}
-</svelte:head>
 
 <div class="join-bg relative flex min-h-dvh w-full justify-center overflow-hidden px-6 pt-8 pb-72 sm:items-center sm:pt-16">
 	<svg
@@ -236,7 +230,7 @@ SPDX-License-Identifier: MPL-2.0
 				{/if}
 				<button
 					type="submit"
-					disabled={!username || username.length <= 3}
+					disabled={joining || !username || username.length <= 3}
 					class="h-14 rounded-xl bg-[#14183a] text-lg font-bold text-white transition hover:bg-[#262b55] disabled:cursor-not-allowed disabled:opacity-45"
 				>
 					{$t('design.join')}
@@ -247,10 +241,4 @@ SPDX-License-Identifier: MPL-2.0
 	</div>
 </div>
 
-<div
-	id="hcaptcha"
-	class="h-captcha"
-	data-sitekey={hcaptchaSitekey}
-	data-size="invisible"
-	data-theme="dark"
-></div>
+<div id="hcaptcha"></div>

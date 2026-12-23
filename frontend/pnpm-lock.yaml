@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@uppy/locales':
+        specifier: ^4.8.4
+        version: 4.8.4
     devDependencies:
       '@felte/reporter-tippy':
         specifier: ^1.1.10
@@ -1367,6 +1371,9 @@ packages:
     resolution: {integrity: sha512-LHGroKn8uRcRs94v6DM8SPXIMWubZb/aZr5B4FP7TvTzf3vnGaKE63oOen1yAoCEYbsJfSdo2p974qHbSdPEbw==}
     peerDependencies:
       '@uppy/core': ^4.5.2
+
+  '@uppy/locales@4.8.4':
+    resolution: {integrity: sha512-v0hjFaNSkWPcUjoHeOCcL3h3MC0ZhX/T0K1Li4rX6WiEIfZst/qThM/DHHwr8vpbBBV5kr7VBrB2SXuu4ywO3w==}
 
   '@uppy/onedrive@4.3.2':
     resolution: {integrity: sha512-dfJAl9qsoQsL1LdIrDPKEKmAj82VNA63BInsJ80nF8bx3tf67AvlMz4O1I9fDW2zctfgOiFlGz47kamz01eSPQ==}
@@ -4793,6 +4800,10 @@ snapshots:
       '@uppy/provider-views': 4.5.3(@uppy/core@4.5.3)
       '@uppy/utils': 6.2.2
       preact: 10.27.2
+
+  '@uppy/locales@4.8.4':
+    dependencies:
+      '@uppy/utils': 6.2.2
 
   '@uppy/onedrive@4.3.2(@uppy/core@4.5.3)':
     dependencies:

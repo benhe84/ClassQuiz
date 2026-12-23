@@ -6,11 +6,10 @@
 from aiohttp import ClientSession
 from pydantic import BaseModel
 
-from classquiz.kahoot_importer import Card, Kahoot
+from classquiz.kahoot_importer import Kahoot
 
 
 class _Response(BaseModel):
-    card: Card
     kahoot: Kahoot
 
 

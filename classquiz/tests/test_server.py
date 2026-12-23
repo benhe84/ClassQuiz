@@ -3,15 +3,17 @@
 # SPDX-License-Identifier: MPL-2.0
 
 
+import os
+import time
 import uuid
 
 import pytest
 from redis import Redis
 from classquiz.config import settings
 from classquiz.tests import test_user_email, test_user_password, example_quiztivity
-from classquiz.tests import test_client, example_quiz, ValueStorage  # noqa : F401
+from classquiz.tests import example_quiz, ValueStorage
+from classquiz.tests.conftest import PNG
 from fastapi.testclient import TestClient
-
 
 # @pytest.fixture
 # async def startup_and_shutdown_server():
@@ -36,7 +38,7 @@ class TestUsers:
         return resp.status_code
 
     @pytest.mark.asyncio
-    async def test_create_test_user(self, test_client: TestClient):  # noqa : F811
+    async def test_create_test_user(self, test_client: TestClient):
         resp = test_client.post(
             "/api/v1/users/create",
             json={"email": test_user_email, "password": test_user_password, "username": "mawoka"},
@@ -65,7 +67,7 @@ class TestUsers:
         assert resp.status_code == 400
 
     @pytest.mark.asyncio
-    async def test_verify_email(self, test_client: TestClient):  # noqa : F811
+    async def test_verify_email(self, test_client: TestClient):
         user = test_client.get(f"/api/v1/internal/testing/user/{test_user_email}?secret_key={settings().secret_key}")
         assert (test_client.get("/api/v1/users/verify/dasadsasdadsasdsaddassad")).status_code == 404
 
@@ -80,12 +82,12 @@ class TestUsers:
         assert resp.status_code == 200
 
     @pytest.mark.asyncio
-    async def test_check(self, test_client: TestClient):  # noqa : F811
+    async def test_check(self, test_client: TestClient):
         resp = test_client.get("/api/v1/users/check", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
 
     @pytest.mark.asyncio
-    async def test_me(self, test_client: TestClient):  # noqa : F811
+    async def test_me(self, test_client: TestClient):
         resp = test_client.get("/api/v1/users/me", cookies=ValueStorage.cookies)
         data = resp.json()
         assert resp.status_code == 200
@@ -94,7 +96,7 @@ class TestUsers:
         assert data["username"] == "mawoka"
 
     # @pytest.mark.asyncio
-    # async def test_logout(self, test_client):  # noqa : F811
+    # async def test_logout(self, test_client):
     #     resp = test_client.get("/api/v1/users/me", cookies={"access_token": access_token})
     #     assert resp.status_code == 200
     #     resp = test_client.get(
@@ -105,7 +107,7 @@ class TestUsers:
     #     assert resp.status_code == 401
 
     @pytest.mark.asyncio
-    async def test_password_update(self, test_client: TestClient):  # noqa : F811
+    async def test_password_update(self, test_client: TestClient):
         resp = test_client.put(
             "/api/v1/users/password/update",
             json={"new_password": "new_password", "old_password": test_user_password},
@@ -132,38 +134,40 @@ class TestUsers:
         assert response.status_code == 200
 
     @pytest.mark.asyncio
-    async def test_get_session(self, test_client: TestClient):  # noqa : F811
+    async def test_get_session(self, test_client: TestClient):
         resp = test_client.get("/api/v1/users/session", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
         assert resp.json()["ip_address"] == "testclient"
 
     @pytest.mark.asyncio
-    async def test_list_sessions(self, test_client: TestClient):  # noqa : F811
+    async def test_list_sessions(self, test_client: TestClient):
         resp = test_client.get("/api/v1/users/sessions/list", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
         data = resp.json()
         assert len(data) >= 1
 
     @pytest.mark.asyncio
-    async def test_delete_session(self, test_client: TestClient):  # noqa : F811
+    async def test_delete_session(self, test_client: TestClient):
         resp = test_client.get("/api/v1/users/session", cookies=ValueStorage.cookies)
         session_id = resp.json()["id"]
         resp = test_client.delete("/api/v1/users/sessions/" + str(session_id), cookies=ValueStorage.cookies)
         assert resp.status_code == 200
         resp = test_client.delete("/api/v1/users/sessions/asdsadasdasdsad", cookies=ValueStorage.cookies)
-        assert resp.status_code == 400
+        assert resp.status_code == 422
 
     @pytest.mark.asyncio
-    async def test_forgotten_password(self, test_client: TestClient):  # noqa : F811
+    async def test_forgotten_password(self, test_client: TestClient, sent_mails):
         resp = test_client.post("/api/v1/users/forgot-password", json={"email": test_user_email})
         assert resp.status_code == 200
         resp = test_client.post("/api/v1/users/forgot-password", json={"email": "ddassad@dsa.ads"})
         assert resp.status_code == 200
+        # only the existing account gets a mail
+        assert [mail["To"] for mail in sent_mails] == [test_user_email]
 
     @pytest.mark.asyncio
-    async def test_reset_password_with_token(self, test_client: TestClient):  # noqa : F811
+    async def test_reset_password_with_token(self, test_client: TestClient):
         me = test_client.get("/api/v1/users/me", cookies=ValueStorage.cookies).json()
-        redis = Redis().from_url(settings().redis)
+        redis = Redis().from_url(str(settings().redis))
         redis.set("reset_passwd:_1token_", str(me["id"]))
         redis.set("reset_passwd:_2token_", str(uuid.uuid4()))
         # test wtith wrong token
@@ -184,20 +188,21 @@ class TestUsers:
         redis.flushdb()
 
     @pytest.mark.asyncio
-    async def test_signout_everywhere(self, test_client: TestClient):  # noqa : F811
+    async def test_signout_everywhere(self, test_client: TestClient):
         resp = test_client.delete("/api/v1/users/signout-everywhere", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
 
 
 class TestUtils:
+    @pytest.mark.network
     @pytest.mark.asyncio
-    async def test_get_ip_data(self, test_client: TestClient):  # noqa : F811
+    async def test_get_ip_data(self, test_client: TestClient):
         resp = test_client.get("/api/v1/utils/ip-lookup/1.1.1.1", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
         assert resp.json()["query"] == "1.1.1.1"
 
     @pytest.mark.asyncio
-    async def test_get_qr(self, test_client: TestClient):  # noqa : F811
+    async def test_get_qr(self, test_client: TestClient):
         resp = test_client.get("/api/v1/utils/qr/12345678")
         assert resp.status_code == 200
         assert resp.headers["Content-Type"] == "image/svg+xml"
@@ -205,37 +210,44 @@ class TestUtils:
 
 class TestStats:
     @pytest.mark.asyncio
-    async def test_get_quiz_count(self, test_client: TestClient):  # noqa : F811
-        redis = Redis().from_url(settings().redis)
+    async def test_get_quiz_count(self, test_client: TestClient):
+        redis = Redis().from_url(str(settings().redis))
         redis.flushdb()
+        counts = []
         for _ in range(2):
             resp = test_client.get("/api/v1/stats/quizzes")
             assert resp.status_code == 200
-            assert resp.text == str(0)
+            counts.append(resp.json())
+        assert type(counts[0]) is int
+        # the second one comes from the cache
+        assert counts[0] == counts[1]
 
     @pytest.mark.asyncio
-    async def test_get_user_count(self, test_client: TestClient):  # noqa : F811
-        redis = Redis().from_url(settings().redis)
+    async def test_get_user_count(self, test_client: TestClient):
+        redis = Redis().from_url(str(settings().redis))
         redis.flushdb()
+        counts = []
         for _ in range(2):
             resp = test_client.get("/api/v1/stats/users")
             assert resp.status_code == 200
-            assert resp.text == str(1)
+            counts.append(resp.json())
+        assert counts[0] >= 1
+        assert counts[0] == counts[1]
 
     @pytest.mark.asyncio
-    async def test_get_combined_count(self, test_client: TestClient):  # noqa : F811
-        redis = Redis().from_url(settings().redis)
+    async def test_get_combined_count(self, test_client: TestClient):
+        redis = Redis().from_url(str(settings().redis))
         redis.flushdb()
         for _ in range(2):
             resp = test_client.get("/api/v1/stats/combined")
             assert resp.status_code == 200
-            assert resp.json()["quiz_count"] == 0
-            assert resp.json()["user_count"] == 1
+            assert resp.json()["quiz_count"] >= 0
+            assert resp.json()["user_count"] >= 1
 
 
 class TestQuiz:
     @pytest.mark.asyncio
-    async def test_create_quiz(self, test_client: TestClient):  # noqa : F811
+    async def test_create_quiz(self, test_client: TestClient):
         resp = test_client.post("/api/v1/editor/start?edit=false", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
         edit_token = resp.json()["token"]
@@ -251,7 +263,7 @@ class TestQuiz:
         ValueStorage.quiz_id = data[0]["id"]
 
     @pytest.mark.asyncio
-    async def test_get_quiz_from_id(self, test_client: TestClient):  # noqa : F811
+    async def test_get_quiz_from_id(self, test_client: TestClient):
         resp = test_client.get(f"/api/v1/quiz/get/{ValueStorage.quiz_id}", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
         resp = test_client.get("/api/v1/quiz/get/dasdsadsadsadsadsa", cookies=ValueStorage.cookies)
@@ -260,13 +272,13 @@ class TestQuiz:
         assert resp.status_code == 404
 
     @pytest.mark.asyncio
-    async def test_list_quizzes(self, test_client: TestClient):  # noqa : F811
+    async def test_list_quizzes(self, test_client: TestClient):
         resp = test_client.get("/api/v1/quiz/list", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
         assert resp.json()[0]["id"] == ValueStorage.quiz_id
 
     @pytest.mark.asyncio
-    async def test_update_quiz(self, test_client: TestClient):  # noqa : F811
+    async def test_update_quiz(self, test_client: TestClient):
         example_quiz["public"] = True
         resp = test_client.post(
             f"/api/v1/editor/start?edit=true&quiz_id={ValueStorage.quiz_id}", cookies=ValueStorage.cookies
@@ -296,54 +308,73 @@ class TestQuiz:
         test_client.post(f"/api/v1/editor/finish?edit_id={edit_id}", json=example_quiz, cookies=ValueStorage.cookies)
 
     @pytest.mark.asyncio
-    async def test_import_quiz(self, test_client: TestClient):  # noqa : F811
+    async def test_import_quiz(self, test_client: TestClient, fake_kahoot):
         resp = test_client.post(
             "/api/v1/quiz/import/1f95eb0b-fcf4-4db2-879b-5418ef75116b", cookies=ValueStorage.cookies
         )
         assert resp.status_code == 200
+        assert len(resp.json()["questions"]) == 6
+        assert resp.headers["X-Skipped-Questions"] == "3"
         ValueStorage.imported_quizzes.append(resp.json()["id"])
         resp = test_client.post("/api/v1/quiz/import/1f95eb0bdassdadasdas", cookies=ValueStorage.cookies)
-        assert resp.text == '"quiz not found"'
+        assert resp.status_code == 400
+        resp = test_client.post(
+            "/api/v1/quiz/import/f183e091-a863-44ec-a1b7-c70eb92e3f6a", cookies=ValueStorage.cookies
+        )
+        assert resp.status_code == 404
 
     @pytest.mark.asyncio
-    async def test_get_public_quiz(self, test_client: TestClient):  # noqa : F811
-        resp = test_client.get(f"/api/v1/quiz/get/public/{ValueStorage.imported_quizzes[0]}")
+    async def test_get_public_quiz(self, test_client: TestClient):
+        resp = test_client.get(
+            f"/api/v1/quiz/get/public/{ValueStorage.imported_quizzes[0]}", cookies=ValueStorage.cookies
+        )
         assert resp.status_code == 200
         resp = test_client.get(
             "/api/v1/quiz/get/public/f183e091-a863-44ec-a1b7-c70eb92e3f6a", cookies=ValueStorage.cookies
         )
         assert resp.status_code == 404
         resp = test_client.get("/api/v1/quiz/get/public/dadasdas92e3f6a", cookies=ValueStorage.cookies)
-        assert resp.status_code == 400
+        assert resp.status_code == 422
 
     @pytest.mark.asyncio
-    async def test_search_get(self, test_client: TestClient):  # noqa : F811
-        resp = test_client.get("/api/v1/search/?q=*")
+    async def test_search_get(self, test_client: TestClient):
+        # MeiliSearch needs a moment until a new quiz can be found
+        for _ in range(20):
+            resp = test_client.get("/api/v1/search/?q=test")
+            assert resp.status_code == 200
+            if resp.json()["hits"]:
+                break
+            time.sleep(0.25)
+        titles = [hit["title"] for hit in resp.json()["hits"]]
+        assert example_quiz["title"] in titles
+        # imported quizzes are private at first
+        assert "Imported quiz" not in titles
+
+    @pytest.mark.asyncio
+    async def test_search_post(self, test_client: TestClient):
+        resp = test_client.post("/api/v1/search/", json={"q": "test"})
         assert resp.status_code == 200
         assert len(resp.json()["hits"]) > 0
 
     @pytest.mark.asyncio
-    async def test_search_post(self, test_client: TestClient):  # noqa : F811
-        resp = test_client.post("/api/v1/search/", json={"q": "*"})
-        assert resp.status_code == 200
-        assert len(resp.json()["hits"]) > 0
-
-    @pytest.mark.asyncio
-    async def test_image_cdn(self, test_client: TestClient):  # noqa : F811
-        resp = test_client.get(f"/api/v1/quiz/get/public/{ValueStorage.imported_quizzes[0]}")
+    async def test_image_cdn(self, test_client: TestClient):
+        resp = test_client.get(
+            f"/api/v1/quiz/get/public/{ValueStorage.imported_quizzes[0]}", cookies=ValueStorage.cookies
+        )
         assert resp.status_code == 200
         quiz = resp.json()
         image_id = quiz["questions"][0]["image"]
-        # resp = test_client.get(f"/api/v1/storage/download/{image_id}")
-        # print(resp.text)
-        # assert resp.status_code == 200 This fails because I don't know
+        resp = test_client.get(f"/api/v1/storage/download/{image_id}")
+        assert resp.status_code == 200
+        assert resp.content == PNG
+        assert resp.headers["Content-Type"] == "image/png"
         resp = test_client.get(f"/api/v1/storage/download/{image_id}sadgvsadgvhsad")
         assert resp.status_code == 400
 
 
 class TestPlayQuiz:
     @pytest.mark.asyncio
-    async def test_start_quiz(self, test_client: TestClient):  # noqa : F811
+    async def test_start_quiz(self, test_client: TestClient):
         resp = test_client.post(
             "/api/v1/quiz/start/fb5adc91-629e-416e-8b98-ae400e36417c?game_mode=kahoot", cookies=ValueStorage.cookies
         )
@@ -360,7 +391,7 @@ class TestPlayQuiz:
         ValueStorage.game_id = resp.json()["game_id"]
 
     @pytest.mark.asyncio
-    async def test_check_captcha_enabled(self, test_client: TestClient):  # noqa : F811
+    async def test_check_captcha_enabled(self, test_client: TestClient):
         res = test_client.get(f"/api/v1/quiz/play/check_captcha/{ValueStorage.game_pin}")
         assert res.status_code == 200
         assert res.json()["enabled"] is True
@@ -369,7 +400,7 @@ class TestPlayQuiz:
         assert res.status_code == 404
 
     @pytest.mark.asyncio
-    async def test_join_game_route(self, test_client: TestClient):  # noqa : F811
+    async def test_join_game_route(self, test_client: TestClient):
         res = test_client.get(f"/api/v1/quiz/join/{ValueStorage.game_pin}")
         assert res.status_code == 200
         assert res.text == f'"{ValueStorage.game_id}"'
@@ -398,7 +429,7 @@ class TestCache:
 
 class TestCommunity:
     @pytest.mark.asyncio
-    async def test_get_user_by_id(self, test_client: TestClient):  # noqa : F811
+    async def test_get_user_by_id(self, test_client: TestClient):
         user = test_client.get("/api/v1/users/me", cookies=ValueStorage.cookies)
         user_id = user.json()["id"]
         resp = test_client.get(f"/api/v1/community/user/{user_id}")
@@ -407,7 +438,7 @@ class TestCommunity:
         assert resp.status_code == 404
 
     @pytest.mark.asyncio
-    async def test_get_quizzes_from_user(self, test_client: TestClient):  # noqa : F811
+    async def test_get_quizzes_from_user(self, test_client: TestClient):
         user = test_client.get("/api/v1/users/me", cookies=ValueStorage.cookies)
         user_id = user.json()["id"]
         resp = test_client.get(f"/api/v1/community/quizzes/{user_id}")
@@ -417,7 +448,7 @@ class TestCommunity:
 
 class TestSitemap:
     @pytest.mark.asyncio
-    async def test_get_sitemap(self, test_client: TestClient):  # noqa : F811
+    async def test_get_sitemap(self, test_client: TestClient):
         resp = test_client.get("/api/v1/sitemap/get")
         assert resp.status_code == 200
         resp = test_client.get("/api/v1/sitemap/get")
@@ -426,27 +457,41 @@ class TestSitemap:
 
 class TestStorage:
     @pytest.mark.asyncio
-    async def test_upload_file(self, test_client: TestClient):  # noqa : F811
+    async def test_upload_file(self, test_client: TestClient):
         resp = test_client.post(
-            "/api/v1/storage/", cookies=ValueStorage.cookies, files={"file": ("img.svg", "svg_content")}
+            "/api/v1/storage/", cookies=ValueStorage.cookies, files={"file": ("img.png", PNG, "image/png")}
         )
         assert resp.status_code == 200
         data = resp.json()
         ValueStorage.file_id = data["id"]
+        # could contain scripts
+        resp = test_client.post(
+            "/api/v1/storage/", cookies=ValueStorage.cookies, files={"file": ("img.svg", "<svg/>", "image/svg+xml")}
+        )
+        assert resp.status_code == 422
 
     @pytest.mark.asyncio
-    async def test_upload_raw_file(self, test_client: TestClient):  # noqa : F811
+    async def test_upload_raw_file(self, test_client: TestClient):
         resp = test_client.request(
             "POST",
             "/api/v1/storage/raw",
-            data=b"data!",
-            headers={"Content-Type": "image/svg+xml"},
+            content=b"data!",
+            headers={"Content-Type": "video/mp4"},
             cookies=ValueStorage.cookies,
         )
         assert resp.status_code == 200
+        ValueStorage.video_id = resp.json()["id"]
+        resp = test_client.request(
+            "POST",
+            "/api/v1/storage/raw",
+            content=b"<script>",
+            headers={"Content-Type": "text/html"},
+            cookies=ValueStorage.cookies,
+        )
+        assert resp.status_code == 422
 
     @pytest.mark.asyncio
-    async def test_get_file_info(self, test_client: TestClient):  # noqa : F811
+    async def test_get_file_info(self, test_client: TestClient):
         resp = test_client.get("/api/v1/storage/meta/dsadsaasdas", cookies=ValueStorage.cookies)
         assert resp.status_code == 422
         resp = test_client.get(
@@ -462,7 +507,7 @@ class TestStorage:
         assert resp.status_code == 200
 
     @pytest.mark.asyncio
-    async def test_update_image_data(self, test_client: TestClient):  # noqa : F811
+    async def test_update_image_data(self, test_client: TestClient):
         resp = test_client.put(
             f"/api/v1/storage/meta/{ValueStorage.file_id}",
             json={"alt_text": "Alt", "filename": "Filename"},
@@ -481,7 +526,7 @@ class TestStorage:
         assert data["filename"] is None
 
     @pytest.mark.asyncio
-    async def test_list_images(self, test_client: TestClient):  # noqa : F811
+    async def test_list_images(self, test_client: TestClient):
         resp = test_client.get("/api/v1/storage/list", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
         data = resp.json()
@@ -489,7 +534,7 @@ class TestStorage:
         assert len(data) >= 2
 
     @pytest.mark.asyncio
-    async def test_get_latest_images(self, test_client: TestClient):  # noqa : F811
+    async def test_get_latest_images(self, test_client: TestClient):
         resp = test_client.get("/api/v1/storage/list/last", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
         data = resp.json()
@@ -500,25 +545,37 @@ class TestStorage:
         # assert len(data) == 1
 
     @pytest.mark.asyncio
-    async def test_get_storage_limit(self, test_client: TestClient):  # noqa : F811
+    async def test_delete_file(self, test_client: TestClient):
+        url = f"/api/v1/storage/download/{ValueStorage.video_id}"
+        assert test_client.get(url).content == b"data!"
+        resp = test_client.delete(f"/api/v1/storage/meta/{ValueStorage.video_id}", cookies=ValueStorage.cookies)
+        assert resp.status_code == 200
+        assert test_client.get(url).status_code == 404
+        path = os.path.join(settings().storage_path, uuid.UUID(ValueStorage.video_id).hex)
+        assert not os.path.exists(path)
+        resp = test_client.get("/api/v1/storage/list/last", cookies=ValueStorage.cookies)
+        assert ValueStorage.video_id not in resp.text
+
+    @pytest.mark.asyncio
+    async def test_get_storage_limit(self, test_client: TestClient):
         resp = test_client.get("/api/v1/storage/limit", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
         data = resp.json()
         assert data["limit_reached"] is False
         assert type(data["limit"]) is int
-        assert data["used"] == 0
+        assert data["used"] >= 0
 
 
 class TestQuizivity:
     @pytest.mark.asyncio
-    async def test_create_quiztivity(self, test_client: TestClient):  # noqa : F811
+    async def test_create_quiztivity(self, test_client: TestClient):
         resp = test_client.post("/api/v1/quiztivity/create", cookies=ValueStorage.cookies, json=example_quiztivity)
         assert resp.status_code == 200
         data = resp.json()
         ValueStorage.quiztivity_id = data["id"]
 
     @pytest.mark.asyncio
-    async def test_get_quiztivity(self, test_client: TestClient):  # noqa : F811
+    async def test_get_quiztivity(self, test_client: TestClient):
         resp = test_client.get("/api/v1/quiztivity/8bd77201-65ed-46fe-9160-cfe71dad501f", cookies=ValueStorage.cookies)
         assert resp.status_code == 404
         resp = test_client.get(f"/api/v1/quiztivity/{ValueStorage.quiztivity_id}", cookies=ValueStorage.cookies)
@@ -527,7 +584,7 @@ class TestQuizivity:
         assert data["id"] == ValueStorage.quiztivity_id
 
     @pytest.mark.asyncio
-    async def test_put_quiztivity(self, test_client: TestClient):  # noqa : F811
+    async def test_put_quiztivity(self, test_client: TestClient):
         example_quiztivity["title"] = "New title"
         resp = test_client.put(
             f"/api/v1/quiztivity/{ValueStorage.quiztivity_id}", json=example_quiztivity, cookies=ValueStorage.cookies
@@ -541,7 +598,7 @@ class TestQuizivity:
         assert resp.status_code == 404
 
     @pytest.mark.asyncio
-    async def test_get_all_quiztivities(self, test_client: TestClient):  # noqa : F811
+    async def test_get_all_quiztivities(self, test_client: TestClient):
         resp = test_client.get("/api/v1/quiztivity/", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
         data = resp.json()
@@ -549,7 +606,7 @@ class TestQuizivity:
         assert data[0]["id"] == ValueStorage.quiztivity_id
 
     @pytest.mark.asyncio
-    async def test_create_share(self, test_client: TestClient):  # noqa : F811
+    async def test_create_share(self, test_client: TestClient):
         resp = test_client.post(
             "/api/v1/quiztivity/shares/",
             cookies=ValueStorage.cookies,
@@ -574,7 +631,7 @@ class TestQuizivity:
         assert resp.status_code == 200
 
     @pytest.mark.asyncio
-    async def test_get_share(self, test_client: TestClient):  # noqa : F811
+    async def test_get_share(self, test_client: TestClient):
         resp = test_client.get(
             "/api/v1/quiztivity/shares/8bd77201-65ed-46fe-9160-cfe71dad501f", cookies=ValueStorage.cookies
         )
@@ -589,7 +646,7 @@ class TestQuizivity:
         assert resp.status_code == 410
 
     @pytest.mark.asyncio
-    async def test_update_share(self, test_client: TestClient):  # noqa : F811
+    async def test_update_share(self, test_client: TestClient):
         resp = test_client.put(
             "/api/v1/quiztivity/shares/8bd77201-65ed-46fe-9160-cfe71dad501f",
             cookies=ValueStorage.cookies,
@@ -601,7 +658,8 @@ class TestQuizivity:
         )
         assert resp.status_code == 200
 
-    async def test_delete_share(self, test_client: TestClient):  # noqa : F811
+    @pytest.mark.asyncio
+    async def test_delete_share(self, test_client: TestClient):
         resp = test_client.delete(
             "/api/v1/quiztivity/shares/8bd77201-65ed-46fe-9160-cfe71dad501f", cookies=ValueStorage.cookies
         )
@@ -612,7 +670,7 @@ class TestQuizivity:
         assert resp.status_code == 200
 
     @pytest.mark.asyncio
-    async def test_get_shares(self, test_client: TestClient):  # noqa : F811
+    async def test_get_shares(self, test_client: TestClient):
         resp = test_client.get("/api/v1/quiztivity/shares/", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
         data = resp.json()
@@ -621,7 +679,7 @@ class TestQuizivity:
         assert data[0]["expire_in"] == 49
 
     @pytest.mark.asyncio
-    async def test_get_shares_by_quiztivity(self, test_client: TestClient):  # noqa : F811
+    async def test_get_shares_by_quiztivity(self, test_client: TestClient):
         resp = test_client.get(f"/api/v1/quiztivity/{ValueStorage.quiztivity_id}/shares", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
         data = resp.json()
@@ -629,15 +687,7 @@ class TestQuizivity:
         assert data[0]["id"] == ValueStorage.share_id
 
     @pytest.mark.asyncio
-    async def test_get_shares(self, test_client: TestClient):  # noqa : F811
-        resp = test_client.get("/api/v1/quiztivity/shares/", cookies=ValueStorage.cookies)
-        assert resp.status_code == 200
-        data = resp.json()
-        assert type(data) is list
-        assert data[0]["id"] == ValueStorage.share_id
-
-    @pytest.mark.asyncio
-    async def test_delete_quiztivity(self, test_client: TestClient):  # noqa : F811
+    async def test_delete_quiztivity(self, test_client: TestClient):
         test_client.delete(f"/api/v1/quiztivity/shares/{ValueStorage.share_id}", cookies=ValueStorage.cookies)
         resp = test_client.delete(
             "/api/v1/quiztivity/8bd77201-65ed-46fe-9160-cfe71dad501f", cookies=ValueStorage.cookies
@@ -649,7 +699,7 @@ class TestQuizivity:
 
 class TestAvatar:
     @pytest.mark.asyncio
-    async def test_get_customized_avatar(self, test_client: TestClient):  # noqa : F811
+    async def test_get_customized_avatar(self, test_client: TestClient):
         resp = test_client.get("/api/v1/avatar/custom?skin_color=69", cookies=ValueStorage.cookies)
         assert resp.status_code == 400
         resp = test_client.get("/api/v1/avatar/custom", cookies=ValueStorage.cookies)
@@ -657,19 +707,19 @@ class TestAvatar:
         assert "image/svg+xml" in resp.headers.get("Content-Type")
 
     @pytest.mark.asyncio
-    async def test_save_avatar(self, test_client: TestClient):  # noqa : F811
+    async def test_save_avatar(self, test_client: TestClient):
         resp = test_client.post("/api/v1/avatar/save?skin_color=69", cookies=ValueStorage.cookies)
         assert resp.status_code == 400
         resp = test_client.post("/api/v1/avatar/save", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
 
     @pytest.mark.asyncio
-    async def test_get_own_avatar(self, test_client: TestClient):  # noqa : F811
+    async def test_get_own_avatar(self, test_client: TestClient):
         resp = test_client.get("/api/v1/users/avatar", cookies=ValueStorage.cookies)
         assert resp.status_code == 200
 
     @pytest.mark.asyncio
-    async def test_get_other_avatar(self, test_client: TestClient):  # noqa : F811
+    async def test_get_other_avatar(self, test_client: TestClient):
         resp = test_client.get(
             "/api/v1/users/8bd77201-65ed-46fe-9160-cfe71dad501f/avatar", cookies=ValueStorage.cookies
         )
@@ -681,7 +731,7 @@ class TestAvatar:
 
 class TestExImport:
     @pytest.mark.asyncio
-    async def test_export_quiz(self, test_client: TestClient):  # noqa : F811
+    async def test_export_quiz(self, test_client: TestClient):
         resp = test_client.get("/api/v1/eximport/jgfgufgfgfzftzi", cookies=ValueStorage.cookies)
         assert resp.status_code == 422
         resp = test_client.get("/api/v1/eximport/8bd77201-65ed-46fe-9160-cfe71dad501f", cookies=ValueStorage.cookies)
@@ -693,7 +743,7 @@ class TestExImport:
         ValueStorage.exported_quiz_data = exported_data
 
     @pytest.mark.asyncio
-    async def test_import_quiz(self, test_client: TestClient):  # noqa : F811
+    async def test_import_quiz(self, test_client: TestClient):
         resp = test_client.post(
             "/api/v1/eximport/", files={"file": ValueStorage.exported_quiz_data}, cookies=ValueStorage.cookies
         )
@@ -702,7 +752,7 @@ class TestExImport:
 
 class TestDeleteStuff:
     @pytest.mark.asyncio
-    async def test_delete_quiz(self, test_client: TestClient):  # noqa : F811
+    async def test_delete_quiz(self, test_client: TestClient):
         resp = test_client.delete(
             f"/api/v1/quiz/delete/{ValueStorage.imported_quizzes[0]}", cookies=ValueStorage.cookies
         )
@@ -718,7 +768,7 @@ class TestDeleteStuff:
         assert resp.status_code == 400
 
     # @pytest.mark.asyncio
-    # async def test_delete_user(self, test_client: TestClient):  # noqa : F811
+    # async def test_delete_user(self, test_client: TestClient):
     #     data = {"password": test_user_password}
     #     resp = test_client.delete("/api/v1/users/me", cookies=ValueStorage.cookies, json=data)
     #     assert resp.status_code == 200

@@ -12,7 +12,7 @@ import pydantic
 from email_validator import validate_email, EmailNotValidError
 from fastapi import APIRouter, Response, HTTPException, Request, Depends
 from fastapi.background import BackgroundTasks
-from fastapi.responses import JSONResponse, RedirectResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 
 from classquiz import oauth
@@ -30,7 +30,7 @@ import uuid
 import bleach
 from pydantic import BaseModel
 from classquiz.db.models import User, UserSession, UpdatePassword, Quiz, ApiKey
-from classquiz.emails import send_register_email, send_forgotten_password_email
+from classquiz.emails import get_mail_language, send_register_email, send_forgotten_password_email
 from classquiz.routers.users import webauthn, twofa
 
 settings = settings()
@@ -59,7 +59,7 @@ router.include_router(oauth.router, tags=["users", "oauth"], prefix="/oauth")
     response_model=User,
     response_model_include={"id": ..., "verified": ..., "email": ...},
 )
-async def create_user(user: RouteUser, background_task: BackgroundTasks) -> User | JSONResponse:
+async def create_user(user: RouteUser, background_task: BackgroundTasks, request: Request) -> User | JSONResponse:
     if settings.registration_disabled:
         raise HTTPException(status_code=423)
     user: User = User(
@@ -87,7 +87,9 @@ async def create_user(user: RouteUser, background_task: BackgroundTasks) -> User
         user.verified = True
         await user.update()
     else:
-        background_task.add_task(send_register_email, user)
+        background_task.add_task(
+            send_register_email, user, language=get_mail_language(request.headers.get("Accept-Language"))
+        )
     await redis.delete("global_user_count")
     return user
 
@@ -175,10 +177,14 @@ class ForgotPassword(BaseModel):
 
 
 @router.post("/forgot-password")
-async def forgotten_password(forgot_password: ForgotPassword, background_task: BackgroundTasks):
+async def forgotten_password(forgot_password: ForgotPassword, background_task: BackgroundTasks, request: Request):
     user = await User.objects.filter(email=forgot_password.email, verified=True).get_or_none()
     if user is not None:
-        background_task.add_task(send_forgotten_password_email, email=user.email)
+        background_task.add_task(
+            send_forgotten_password_email,
+            email=user.email,
+            language=get_mail_language(request.headers.get("Accept-Language")),
+        )
     return {"message": "Password reset email sent"}
 
 
@@ -197,6 +203,7 @@ async def reset_password_with_token(reset_password: ResetPassword, response: Res
         raise HTTPException(status_code=400, detail="Invalid token")
     user.password = get_password_hash(reset_password.password)
     await user.update()
+    await redis.delete(f"reset_passwd:{reset_password.token}")
     await _sign_out_everywhere(user)
     response.delete_cookie("access_token")
     response.delete_cookie("expiry")
@@ -271,6 +278,8 @@ async def get_other_avatar(user_id: uuid.UUID):
         raise HTTPException(status_code=404, detail="User not found")
     avatar_svg = gzip.decompress(base64.b64decode(user.avatar))
     return Response(content=avatar_svg, media_type="image/svg+xml")
+
+
 class InternalAuthData(BaseModel):
     rememberme: str
     jwt: str | None = None

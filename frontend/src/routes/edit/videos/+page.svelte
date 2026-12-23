@@ -1,222 +1,144 @@
 <!--
 SPDX-FileCopyrightText: 2023 Marlon W (Mawoka)
-
 SPDX-License-Identifier: MPL-2.0
 -->
-
 <script lang="ts">
 	import { FFmpeg } from '@ffmpeg/ffmpeg';
 	import { fetchFile } from '@ffmpeg/util';
-	import BrownButton from '$lib/components/buttons/brown.svelte';
-	import { navbarVisible } from '$lib/stores.svelte.ts';
+	// Der Umwandler liegt im Projekt, es gibt keinen Abruf bei Drittanbietern
+	import core_url from '@ffmpeg/core?url';
+	import wasm_url from '@ffmpeg/core/wasm?url';
+	import { footerVisible, navbarVisible } from '$lib/stores.svelte';
 	import { getLocalization } from '$lib/i18n';
+	import { onDestroy } from 'svelte';
+
 	const { t } = getLocalization();
-
-	let file_input: HTMLInputElement = $state();
 	navbarVisible.visible = false;
-
-	let stats: { progress: number; time_elapsed: number; speed: number } = $state({
-		progress: 0,
-		time_elapsed: 0,
-		speed: 0
+	footerVisible.visible = false;
+	onDestroy(() => {
+		navbarVisible.visible = true;
+		footerVisible.visible = true;
 	});
 
-	let upload_stats: { progress: number; upload_started: undefined | Date; time_elapsed: number } =
-		$state({
-			progress: 0,
-			upload_started: undefined,
-			time_elapsed: 0
-		});
+	type Status = 'idle' | 'compressing' | 'uploading' | 'done';
+	let status: Status = $state('idle');
+	let files: FileList | undefined = $state();
+	let progress = $state(0);
+	let error = $state('');
 
-	const speed_extraction_regex = /speed=(\d+\.\d+)x(?![\s\S]*speed=\d+\.\d+x)/;
-	let last_time_elapsed = 0;
-
-	// eslint-disable-next-line no-unused-vars
-	enum Status {
-		// eslint-disable-next-line no-unused-vars
-		Idle,
-		// eslint-disable-next-line no-unused-vars
-		Compressing,
-		// eslint-disable-next-line no-unused-vars
-		CompressDone,
-		// eslint-disable-next-line no-unused-vars
-		Uploading,
-		// eslint-disable-next-line no-unused-vars
-		Done
-	}
-
-	let status: Status = $state(Status.Idle);
-
-	let file_size_in_mi: undefined | number = $state(undefined);
-	let original_file_size_in_mi: undefined | number = undefined;
-	let file_data: undefined | Blob = undefined;
-
-	const compress_video = async () => {
-		if (status !== Status.Idle) {
-			return;
-		}
-		status = Status.Compressing;
+	const compress = async (file: File): Promise<Blob> => {
 		const ffmpeg = new FFmpeg();
-		const file = file_input.files[0];
-		original_file_size_in_mi = file.size / 1_048_576;
-		ffmpeg.on('log', ({ message }) => {
-			const speed_match = message.match(speed_extraction_regex);
-			stats.speed = speed_match ? parseFloat(speed_match[1]) : 0;
-		});
-		ffmpeg.on('progress', (p) => {
-			if (stats.progress >= 1) {
-				stats.time_elapsed = last_time_elapsed;
-				return;
-			}
-			stats.time_elapsed = p.time ?? 0;
-			last_time_elapsed = stats.time_elapsed;
-			stats.progress = p.ratio ?? 0;
-		});
-		await ffmpeg.load({
-			// log: true,
-		});
-		await ffmpeg.writeFile(file.name, await fetchFile(file));
-		await ffmpeg.exec([
-			'-i',
-			file.name,
-			'-vcodec',
-			'libx264',
-			'-crf',
-			'20',
-			'-vf',
-			'scale=1080:-2',
-			'out.mp4'
-		]);
-		const data = await ffmpeg.readFile('out.mp4');
-		file_size_in_mi = data.length / 1_048_576;
-		file_data = new Blob([data]);
-		status = Status.CompressDone;
-		stats.progress = 1;
+		ffmpeg.on('progress', (p) => (progress = Math.min(1, Math.max(0, p.progress))));
+		try {
+			await ffmpeg.load({ coreURL: core_url, wasmURL: wasm_url });
+			await ffmpeg.writeFile('input', await fetchFile(file));
+			const exit_code = await ffmpeg.exec([
+				'-i', 'input',
+				'-vcodec', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p',
+				// höchstens 1080 Pixel breit, kleine Videos werden nicht vergrößert
+				'-vf', 'scale=trunc(min(1080\\,iw)/2)*2:-2',
+				'-movflags', '+faststart',
+				'out.mp4'
+			]);
+			if (exit_code !== 0) throw new Error('ffmpeg failed');
+			return new Blob([await ffmpeg.readFile('out.mp4')], { type: 'video/mp4' });
+		} finally {
+			ffmpeg.terminate();
+		}
 	};
 
-	const upload_video = async () => {
-		status = Status.Uploading;
-		upload_stats.upload_started = new Date();
-		/*        const progressTrackingStream = new TransformStream({
-            transform(chunk, controller) {
-                controller.enqueue(chunk);
-                bytesUploaded += chunk.byteLength;
-                console.log("upload progress:", bytesUploaded / totalBytes);
-                upload_stats.progress = bytesUploaded / totalBytes;
-                upload_stats.time_elapsed = (new Date() - upload_stats.upload_started) / 1000;
-            },
-            flush(_controller) {
-                console.log("completed stream");
-            }
-        });*/
-		/*        const response = await fetch("/api/v1/storage/raw", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "video/mp4"
-                    },
-                    body: file_data.stream().pipeThrough(progressTrackingStream),
-                    duplex: "half"
-                });
-                const json = await response.json()*/
-		const xhr = new XMLHttpRequest();
-		const success = await new Promise((resolve) => {
-			xhr.upload.addEventListener('progress', (event) => {
-				if (event.lengthComputable) {
-					upload_stats.progress = event.loaded / event.total;
-					upload_stats.time_elapsed = (new Date() - upload_stats.upload_started) / 1000;
-				}
-			});
-			xhr.addEventListener('loadend', () => {
-				resolve({
-					success: xhr.readyState === 4 && xhr.status === 200,
-					body: xhr.responseText
-				});
-			});
-			xhr.open('POST', '/api/v1/storage/raw', true);
+	const upload = (video: Blob) =>
+		new Promise<string>((resolve, reject) => {
+			// fetch kennt keinen Fortschritt beim Hochladen
+			const xhr = new XMLHttpRequest();
+			xhr.upload.onprogress = (e) => {
+				if (e.lengthComputable) progress = e.loaded / e.total;
+			};
+			xhr.onload = () =>
+				xhr.status === 200
+					? resolve(JSON.parse(xhr.responseText).id)
+					: reject(new Error(String(xhr.status)));
+			xhr.onerror = () => reject(new Error('network'));
+			xhr.open('POST', '/api/v1/storage/raw');
 			xhr.setRequestHeader('Content-Type', 'video/mp4');
-			xhr.send(file_data);
+			xhr.send(video);
 		});
-		console.log('success:', success);
-		const json = JSON.parse(success.body);
-		localStorage.setItem('video_upload_id', json.id);
-		console.log(json, 'done');
-		status = Status.Done;
-		window.close();
+
+	const submit = async (e: Event) => {
+		e.preventDefault();
+		const file = files?.[0];
+		if (!file || status === 'compressing' || status === 'uploading') return;
+		error = '';
+		progress = 0;
+		try {
+			status = 'compressing';
+			const video = await compress(file);
+			progress = 0;
+			status = 'uploading';
+			const id = await upload(video);
+			status = 'done';
+			// Der Editor im anderen Fenster übernimmt das Video
+			localStorage.setItem('video_upload_id', id);
+			window.close();
+		} catch (err) {
+			console.error(err);
+			error =
+				err.message === '409'
+					? $t('design.storage_full')
+					: status === 'compressing'
+						? $t('design.video_unreadable')
+						: $t('design.upload_failed');
+			status = 'idle';
+		}
+	};
+
+	const confirm_leave = (e: BeforeUnloadEvent) => {
+		if (status === 'compressing' || status === 'uploading') e.preventDefault();
 	};
 </script>
 
-<div class="page page-narrow my-auto flex flex-col gap-6">
-	<h1 class="page-title">{$t('uploader.upload_a_video')}</h1>
-	<input
-		type="file"
-		bind:this={file_input}
-		class="input"
-		aria-label={$t('words.video')}
-		accept="video/mp4"
-	/>
+<svelte:window onbeforeunload={confirm_leave} />
+<svelte:head>
+	<title>ClassQuiz - {$t('uploader.upload_a_video')}</title>
+</svelte:head>
+
+<form class="page page-narrow my-auto flex flex-col gap-6" onsubmit={submit}>
 	<div>
-		{#if status === Status.Compressing || status === Status.CompressDone}
-			<table class="table">
-				<thead>
-					<tr>
-						<th>{$t('words.speed')}</th>
-						<th>{$t('words.progress')}</th>
-						<th>{$t('video_uploader.time_elapsed')}</th>
-						<th>{$t('video_uploader.time_remaining')}</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr>
-						<td>{stats.speed}</td>
-						<td>{Math.round(stats.progress * 100)}%</td>
-						<td>{upload_stats.time_elapsed.toFixed(2)}s</td>
-						<td
-							>{(
-								stats.time_elapsed / stats.progress -
-								upload_stats.time_elapsed
-							).toFixed(2)}s</td
-						>
-					</tr></tbody
-				>
-			</table>
-		{:else if status === Status.Uploading}
-			<table class="table">
-				<thead>
-					<tr>
-						<th>{$t('words.progress')}</th>
-						<th>{$t('video_uploader.time_elapsed')}</th>
-						<th>{$t('video_uploader.time_remaining')}</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr>
-						<td>{Math.round(upload_stats.progress * 100)}%</td>
-						<td>{stats.time_elapsed.toFixed(2)}s</td>
-						<td
-							>{(stats.time_elapsed / stats.progress - stats.time_elapsed).toFixed(
-								2
-							)}s</td
-						>
-					</tr>
-				</tbody>
-			</table>
-		{/if}
+		<h1 class="page-title">{$t('uploader.upload_a_video')}</h1>
+		<p class="text-secondary mt-2">{$t('design.video_hint')}</p>
 	</div>
-	<div class="relative flex overflow-hidden rounded-xl">
-		<div class="w-full">
-			<BrownButton disabled={status !== Status.CompressDone} onclick={upload_video}>
-				{$t('words.upload')}
-				{file_size_in_mi ? `(${file_size_in_mi.toFixed(2)} Mi)` : ''}</BrownButton
-			>
+
+	{#if status === 'done'}
+		<div class="card flex flex-col items-start gap-4">
+			<p class="text-success text-lg font-bold" role="status">✓ {$t('design.video_done')}</p>
+			<a href="/edit/files" class="btn btn-primary">{$t('words.files_library')}</a>
 		</div>
-		<span
-			class="h-full transition-all absolute right-0 bg-black/20 pointer-events-none"
-			style="width: {100 - stats.progress * 100}%"
-		></span>
-	</div>
-	<div>
-		<BrownButton onclick={compress_video} disabled={status !== Status.Idle}
-			>{$t('words.submit')}</BrownButton
-		>
-	</div>
-</div>
+	{:else}
+		<input
+			type="file"
+			bind:files
+			class="input"
+			aria-label={$t('words.video')}
+			accept="video/*"
+			disabled={status !== 'idle'}
+		/>
+		{#if error}<p class="text-danger font-semibold" role="alert">{error}</p>{/if}
+		{#if status === 'idle'}
+			<button type="submit" class="btn btn-primary btn-lg self-start" disabled={!files?.length}>
+				{$t('uploader.upload_video')}
+			</button>
+		{:else}
+			<div class="flex flex-col gap-2.5">
+				<div class="flex justify-between gap-4 font-semibold">
+					<span role="status"
+						>{status === 'compressing' ? $t('design.video_converting') : $t('design.video_uploading')}</span
+					>
+					<span class="tabular-nums">{Math.round(progress * 100)} %</span>
+				</div>
+				<div class="bg-surface-2 h-3 overflow-hidden rounded-full">
+					<div class="bg-primary h-full rounded-full transition-[width]" style="width: {progress * 100}%"></div>
+				</div>
+			</div>
+		{/if}
+	{/if}
+</form>

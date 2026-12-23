@@ -135,7 +135,11 @@ async def handle_import_from_excel(data: BinaryIO, user: User) -> Quiz:
         raise HTTPException(status_code=400, detail="Description doesn't have the correct length")
     if not 3 <= len(title) <= 500:
         raise HTTPException(status_code=400, detail="Title doesn't have the correct length")
-    existing_quiz: Quiz | None = await Quiz.objects.get_or_none(user_id=user, title=title)
+    # Images aren't part of the Excel file, so they are taken from the user's quiz with the same title
+    images: dict[str, str | None] = {}
+    for quiz in await Quiz.objects.filter(user_id=user, title=title).all():
+        for question in quiz.questions:
+            images[question["question"]] = question.get("image")
     for i, row in enumerate(ws.iter_rows(min_row=14, min_col=2, max_row=100, max_col=8, values_only=True)):
         if row[0] is None:
             continue
@@ -157,7 +161,7 @@ async def handle_import_from_excel(data: BinaryIO, user: User) -> Quiz:
                     status_code=400,
                     detail=f"Answer {a + 1} in Question {i + 1} is longer than 150",
                 )
-        if len(answers) < 2:
+        if sum(answer is not None for answer in answers) < 2:
             raise HTTPException(status_code=400, detail=f"Less than 2 answers in Question {i + 1}")
         correct_answers: str = str(row[6])
         answers_list: list[ABCDQuizAnswer] = []
@@ -166,35 +170,27 @@ async def handle_import_from_excel(data: BinaryIO, user: User) -> Quiz:
                 continue
             answers_list.append(ABCDQuizAnswer(answer=str(answer), right=str(a + 1) in correct_answers))
 
-        existing_question: dict | None = None
-        if existing_quiz is not None:
-            existing_question: dict = existing_quiz.questions[i]
         questions.append(
             QuizQuestion(
                 question=question,
                 answers=answers_list,
                 time=str(time),
-                image=existing_question["image"] if existing_question is not None else None,
+                image=images.get(question),
             ).model_dump()
         )
-    if existing_quiz is None:
-        quiz = Quiz(
-            title=title,
-            description=description,
-            id=uuid.uuid4(),
-            created_at=datetime.now(),
-            updated_at=datetime.now(),
-            user_id=user,
-            questions=questions,
-            imported_from_kahoot=False,
-        )
-        _ = await quiz.save()
-    else:
-        existing_quiz.questions = [*existing_quiz.questions, *questions]
-        existing_quiz.updated_at = datetime.now()
-        existing_quiz.mod_rating = None
-        _ = await existing_quiz.update()
-        quiz = existing_quiz
+    if not questions:
+        raise HTTPException(status_code=400, detail="No questions found")
+    quiz = Quiz(
+        title=title,
+        description=description,
+        id=uuid.uuid4(),
+        created_at=datetime.now(),
+        updated_at=datetime.now(),
+        user_id=user,
+        questions=questions,
+        imported_from_kahoot=False,
+    )
+    await quiz.save()
     return quiz
 
 

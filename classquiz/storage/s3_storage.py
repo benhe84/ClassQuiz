@@ -160,9 +160,7 @@ class S3Storage:
                 ClientSession() as session,
                 session.delete(url, headers=headers) as resp,
             ):
-                if resp.status == 204:
-                    return None
-                else:
+                if resp.status != 204:
                     raise DeletionFailedError
 
     def get_url(self, expire: int, file_name: str) -> str:

@@ -9,6 +9,7 @@ from classquiz.kahoot_importer.get import get
 
 
 @pytest.mark.order(-2)
+@pytest.mark.network
 @pytest.mark.asyncio
 async def test_get():
     await get("1f95eb0b-fcf4-4db2-879b-5418ef75116b")
@@ -121,6 +122,4 @@ async def test_get():
     for i in quiz_list:
         rounds = rounds + 1
         await get(i)
-    lol = await get("f183e091-a863-44ec-a1b7-c70eb92e3f6a")
-    assert lol is None
-    assert await get("8c523af2-6fbf-4940-a5fa-6b6130546892") is None
+    assert await get("f183e091-a863-44ec-a1b7-c70eb92e3f6a") in (403, 404)

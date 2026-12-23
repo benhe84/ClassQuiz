@@ -52,6 +52,7 @@ SPDX-License-Identifier: MPL-2.0
 	};
 
 	const delete_image = async (id: string) => {
+		if (!confirm($t('design.confirm_file'))) return;
 		await fetch(`/api/v1/storage/meta/${id}`, { method: 'DELETE' });
 		window.location.reload();
 	};
@@ -76,12 +77,22 @@ SPDX-License-Identifier: MPL-2.0
 		{#each images as image}
 			{@const unused = image.quiztivities.length === 0 && image.quizzes.length === 0}
 			<article class="card flex flex-col overflow-hidden p-0">
+				{#if image.mime_type?.startsWith('video/')}
+					<video
+						src="/api/v1/storage/download/{image.id}"
+						class="bg-surface-2 h-44 w-full object-contain"
+						preload="metadata"
+						controls
+						muted
+					></video>
+				{:else}
 				<img
 					src="/api/v1/storage/download/{image.id}"
 					class="bg-surface-2 h-44 w-full object-contain"
 					loading="lazy"
 					alt={image.alt_text || $t('file_dashboard.not_available')}
 				/>
+				{/if}
 				<div class="flex flex-1 flex-col gap-1 p-5">
 					<h2 class="truncate font-sans text-lg font-bold tracking-normal">
 						{image.filename ?? $t('file_dashboard.missing')}

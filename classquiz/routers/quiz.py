@@ -13,9 +13,9 @@ from random import randint
 import ormar.exceptions
 
 from classquiz.helpers import generate_spreadsheet, handle_import_from_excel
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, File
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import ValidationError, BaseModel
+from pydantic import BaseModel
 
 from classquiz.auth import get_current_user, get_current_user_optional
 from classquiz.db import database
@@ -218,17 +218,16 @@ async def get_quiz_overview(user: User = Depends(get_current_user)) -> list[Quiz
 
 
 @router.post("/import/{quiz_id}")
-async def import_quiz_route(quiz_id: str, user: User = Depends(get_current_user)):
+async def import_quiz_route(quiz_id: str, response: Response, user: User = Depends(get_current_user)):
+    try:
+        kahoot_id = uuid.UUID(quiz_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="badly formed quiz id")
     if user.storage_used > settings.free_storage_limit:
         raise HTTPException(status_code=409, detail="Storage limit reached")
-    resp_data = await import_quiz(quiz_id, user)
-    try:
-        if type(resp_data) is int:
-            raise HTTPException(status_code=resp_data, detail="kahoot")
-        else:
-            return resp_data
-    except ValidationError:
-        raise HTTPException(400, detail="unsupported")
+    quiz, skipped = await import_quiz(kahoot_id, user)
+    response.headers["X-Skipped-Questions"] = str(skipped)
+    return quiz
 
 
 @router.delete("/delete/{quiz_id}")

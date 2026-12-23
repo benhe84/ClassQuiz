@@ -1,0 +1,38 @@
+{#
+SPDX-FileCopyrightText: 2026 benhe84
+
+SPDX-License-Identifier: MPL-2.0
+#}
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{{ subject }}</title>
+</head>
+<body style="margin: 0; padding: 0; background: #f5f6fb">
+<div style="display: none; max-height: 0; overflow: hidden">{{ text }}</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background: #f5f6fb">
+	<tr>
+		<td align="center" style="padding: 32px 16px; font-family: Figtree, 'Segoe UI', Helvetica, Arial, sans-serif; color: #14183a">
+			<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 540px">
+				<tr>
+					<td style="padding: 0 4px 18px; font-size: 20px; font-weight: 800">ClassQuiz</td>
+				</tr>
+				<tr>
+					<td style="background: #ffffff; border: 1px solid #dde0ee; border-radius: 16px; padding: 32px 28px">
+						<h1 style="margin: 0 0 12px; font-size: 26px; line-height: 1.2">{{ heading }}</h1>
+						<p style="margin: 0 0 26px; font-size: 16px; line-height: 1.5">{{ text }}</p>
+						<a href="{{ link }}" style="display: inline-block; background: #4338ca; color: #ffffff; font-size: 16px; font-weight: 700; text-decoration: none; border-radius: 12px; padding: 14px 24px">{{ button }}</a>
+						<p style="margin: 26px 0 0; font-size: 14px; line-height: 1.5; color: #595e84; word-break: break-all">{{ link }}</p>
+					</td>
+				</tr>
+				<tr>
+					<td style="padding: 18px 4px; font-size: 14px; line-height: 1.5; color: #595e84">{{ hint }}</td>
+				</tr>
+			</table>
+		</td>
+	</tr>
+</table>
+</body>
+</html>

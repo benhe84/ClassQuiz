@@ -48,9 +48,15 @@ SPDX-License-Identifier: MPL-2.0
 				class="border-base hover:bg-surface-2 flex flex-col overflow-hidden rounded-xl border text-left transition"
 				onclick={() => set_image(image.id)}
 			>
-				<img src="/api/v1/storage/download/{image.id}" loading="lazy" alt={image.alt_text ?? ''} class="bg-surface-2 h-32 w-full object-cover" />
-				<span class="truncate px-3 py-2 text-[0.9375rem] font-semibold">{image.filename ?? image.alt_text ?? $t('words.image')}</span>
+				{#if image.mime_type?.startsWith('video/')}
+					<video src="/api/v1/storage/download/{image.id}" preload="metadata" muted class="bg-surface-2 h-32 w-full object-cover"></video>
+				{:else}
+					<img src="/api/v1/storage/download/{image.id}" loading="lazy" alt={image.alt_text ?? ''} class="bg-surface-2 h-32 w-full object-cover" />
+				{/if}
+				<span class="truncate px-3 py-2 text-[0.9375rem] font-semibold">{image.filename ?? image.alt_text ?? $t(image.mime_type?.startsWith('video/') ? 'words.video' : 'words.image')}</span>
 			</button>
+		{:else}
+			<p class="text-secondary col-span-full py-8 text-center">{$t('design.library_empty')}</p>
 		{/each}
 	</div>
 {/await}
