@@ -27,6 +27,7 @@ import os
 from datetime import datetime
 from uuid import UUID
 
+from classquiz.helpers.category import clean_category
 from classquiz.helpers import (
     get_meili_data,
     check_image_string,
@@ -102,6 +103,8 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
                         bleach.clean(answer.answer, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
                     )
 
+    quiz_input.category = await clean_category(quiz_input.category, session_data.user_id)
+
     images_to_delete = []
     old_quiz_data: Quiz = await Quiz.objects.get_or_none(id=session_data.quiz_id, user_id=session_data.user_id)
 
@@ -135,6 +138,7 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
         quiz.cover_image = quiz_input.cover_image
         quiz.background_color = quiz_input.background_color
         quiz.background_image = quiz_input.background_image
+        quiz.category = quiz_input.category
         quiz.mod_rating = None
         for image in images_to_delete:
             if image is not None:

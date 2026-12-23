@@ -13,6 +13,7 @@ import xlsxwriter
 from aiohttp import ClientSession
 from fastapi import APIRouter, Depends, File, UploadFile, HTTPException
 from fastapi.responses import StreamingResponse
+from classquiz.helpers.category import clean_category
 from classquiz.auth import get_current_user
 from classquiz.config import storage, settings, arq, ALLOWED_MIME_TYPES
 from classquiz.db.models import Quiz, User, StorageItem, QuizQuestionType, QuizQuestion
@@ -135,6 +136,8 @@ async def import_quiz(file: UploadFile = File(), user: User = Depends(get_curren
             question["image"] = image_urls[question["image"]]
     if quiz_dict["cover_image"] is not None:
         quiz_dict["cover_image"] = image_urls[-1]
+    # Files from other sources may contain a longer name than allowed
+    quiz_dict["category"] = await clean_category(quiz_dict.get("category"), user.id)
     quiz = Quiz.model_validate(quiz_dict)
     quiz.user_id = user.id
     quiz.imported_from_kahoot = None

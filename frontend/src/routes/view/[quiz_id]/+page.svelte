@@ -66,6 +66,17 @@
 			/>
 			<div class="flex min-w-0 flex-1 flex-col gap-5 p-6 sm:p-8">
 				<div class="flex flex-col gap-2">
+					{#if quiz.category}
+						<p>
+							{#if quiz.public}
+								<a href="/explore?category={encodeURIComponent(quiz.category)}" class="chip hover:underline"
+									>{quiz.category}</a
+								>
+							{:else}
+								<span class="chip">{quiz.category}</span>
+							{/if}
+						</p>
+					{/if}
 					<h1 class="page-title">{@html quiz.title}</h1>
 					{#if quiz.description}
 						<p class="text-secondary text-lg">{@html quiz.description}</p>

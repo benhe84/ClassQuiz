@@ -21,6 +21,7 @@ export interface QuizData {
 	cover_image?: string;
 	background_color?: string;
 	background_image?: string;
+	category?: string | null;
 	likes: number;
 	dislikes: number;
 	plays: number;
@@ -92,6 +93,7 @@ export interface EditorData {
 	cover_image?: string;
 	background_color?: string;
 	background_image?: string;
+	category?: string | null;
 }
 
 export interface PrivateImageData {

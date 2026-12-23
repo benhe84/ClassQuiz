@@ -521,6 +521,12 @@
         "help": "Das ClassQuiz-Format (.cqa) enthält auch Bilder und unterstützt alle Fragetypen. Das Excel-Format unterstützt nur Abstimmungs- und Multiple-Choice-Fragen."
     },
     "design": {
+        "category": "Kategorie",
+        "set_category": "Kategorie ändern",
+        "all_categories": "Alle Kategorien",
+        "no_category": "Ohne Kategorie",
+        "category_hint": "Wähle ein Fach oder schreib einen eigenen Namen, zum Beispiel „Lernfeld 4“.",
+        "subjects": "Biologie, Chemie, Deutsch, Englisch, Ethik, Geografie, Geschichte, Gesundheit und Pflege, Informatik, Kunst, Mathematik, Musik, Physik, Sozialwesen, Sport, Wirtschaft",
         "new_key": "Schlüssel erzeugen",
         "keys_hint": "Mit diesen Schlüsseln lesen andere Programme deine laufenden Spiele aus. Schlüssel fremder Dienste wie Pixabay gehören in die Einstellungen des Servers.",
         "keys_error": "Das hat nicht geklappt. Bitte versuche es noch einmal.",

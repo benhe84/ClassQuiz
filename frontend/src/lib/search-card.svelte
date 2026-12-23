@@ -7,6 +7,8 @@ SPDX-License-Identifier: MPL-2.0
 	const { t } = getLocalization();
 	import QuizCover from '$lib/components/QuizCover.svelte';
 	let { quiz } = $props();
+	// Die Suche hebt Treffer mit Tags hervor, hier steht aber reiner Text
+	let category = $derived(quiz.category?.replace(/<\/?mark>/g, ''));
 </script>
 
 <a href="/view/{quiz.id}" class="card group flex h-full flex-col overflow-hidden p-0 transition hover:border-[var(--field)]">
@@ -15,6 +17,9 @@ SPDX-License-Identifier: MPL-2.0
 		<h2 class="font-sans text-lg leading-snug font-bold tracking-normal group-hover:underline">
 			{@html quiz.title}
 		</h2>
+		{#if category}
+			<p class="order-first"><span class="chip">{category}</span></p>
+		{/if}
 		{#if quiz.description}
 			<p class="text-secondary line-clamp-2">{@html quiz.description}</p>
 		{/if}

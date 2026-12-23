@@ -12,7 +12,8 @@ from random import randint
 
 import ormar.exceptions
 
-from classquiz.helpers import generate_spreadsheet, handle_import_from_excel
+from classquiz.helpers import generate_spreadsheet, get_meili_data, handle_import_from_excel
+from classquiz.helpers.category import clean_category, get_categories
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, File
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
@@ -193,6 +194,7 @@ class QuizOverviewItem(BaseModel):
     updated_at: datetime
     question_count: int
     last_played: datetime | None
+    category: str | None
     plays: int
     views: int
     likes: int
@@ -205,7 +207,7 @@ async def get_quiz_overview(user: User = Depends(get_current_user)) -> list[Quiz
     rows = await database.fetch_all(
         """
         SELECT q.id, q.title, q.description, q.public, q.cover_image, q.created_at, q.updated_at,
-               json_array_length(q.questions) AS question_count, r.last_played,
+               json_array_length(q.questions) AS question_count, r.last_played, q.category,
                q.plays, q.views, q.likes, q.dislikes
         FROM quiz q
         LEFT JOIN (SELECT quiz, max(timestamp) AS last_played FROM game_results GROUP BY quiz) r ON r.quiz = q.id
@@ -215,6 +217,37 @@ async def get_quiz_overview(user: User = Depends(get_current_user)) -> list[Quiz
         {"user_id": user.id.hex},
     )
     return [QuizOverviewItem(**dict(row._mapping)) for row in rows]
+
+
+class Category(BaseModel):
+    name: str
+    count: int
+
+
+class CategoriesResponse(BaseModel):
+    public: list[Category]
+    own: list[Category]
+
+
+@router.get("/categories")
+async def list_categories(user: User | None = Depends(get_current_user_optional)) -> CategoriesResponse:
+    return CategoriesResponse(public=await get_categories(), own=[] if user is None else await get_categories(user.id))
+
+
+class CategoryInput(BaseModel):
+    category: str | None = None
+
+
+@router.patch("/category/{quiz_id}")
+async def set_category(quiz_id: uuid.UUID, data: CategoryInput, user: User = Depends(get_current_user)):
+    quiz = await Quiz.objects.get_or_none(id=quiz_id, user_id=user.id)
+    if quiz is None:
+        raise HTTPException(status_code=404, detail="quiz not found")
+    category = await clean_category(data.category, user.id)
+    await quiz.update(category=category)
+    if quiz.public:
+        meilisearch.index(settings.meilisearch_index).add_documents([await get_meili_data(quiz)])
+    return {"category": category}
 
 
 @router.post("/import/{quiz_id}")

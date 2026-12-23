@@ -488,6 +488,12 @@
         "help": "The own format (.cqa) also includes pictures and supports every question type, whereas the excel format only supports voting and multiple-choice questions."
     },
     "design": {
+        "category": "Category",
+        "set_category": "Change category",
+        "all_categories": "All categories",
+        "no_category": "No category",
+        "category_hint": "Choose a subject or type your own name, for example “Unit 4”.",
+        "subjects": "Art, Biology, Business, Chemistry, Computer Science, English, Ethics, Geography, Health and Care, History, Mathematics, Music, Physics, Social Work, Sports",
         "new_key": "Create key",
         "keys_hint": "Other programs use these keys to read your running games. Keys of other services such as Pixabay belong in the server settings.",
         "keys_error": "That did not work. Please try again.",

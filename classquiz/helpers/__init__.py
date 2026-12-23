@@ -31,6 +31,7 @@ async def get_meili_data(quiz: Quiz) -> dict[str, Any]:
         "user": (await User.objects.filter(id=quiz.user_id).first()).username,
         "created_at": int(quiz.created_at.timestamp()),
         "imported_from_kahoot": quiz.imported_from_kahoot,
+        "category": quiz.category,
     }
 
 
@@ -227,7 +228,9 @@ async def meilisearch_init():
         if meili_data:
             meilisearch.index(settings.meilisearch_index).add_documents(meili_data)
     # --- END ---
-    meilisearch.index(settings.meilisearch_index).update_settings({"sortableAttributes": ["created_at"]})
+    meilisearch.index(settings.meilisearch_index).update_settings(
+        {"sortableAttributes": ["created_at"], "filterableAttributes": ["category"]}
+    )
     LOGGER.info("Finished MeiliSearch synchronisation")
 
 

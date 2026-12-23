@@ -11,6 +11,7 @@ SPDX-License-Identifier: MPL-2.0
 	import CommandpaletteNotice from '$lib/components/popover/commandpalettenotice.svelte';
 	import Fuse from 'fuse.js';
 	import type { PageData } from './$types';
+	import CategoryDialog from '$lib/dashboard/category_dialog.svelte';
 	import StartGamePopup from '$lib/dashboard/start_game.svelte';
 	import Analytics from './Analytics.svelte';
 	import QuizCover from '$lib/components/QuizCover.svelte';
@@ -22,6 +23,7 @@ SPDX-License-Identifier: MPL-2.0
 	let { data }: Props = $props();
 	let search_term = $state('');
 	let start_game = $state(null);
+	let category_quiz = $state(null);
 	let download_id: string | null = $state(null);
 	const close_menus = (e: MouseEvent) => {
 		document.querySelectorAll('details.menu[open]').forEach((menu) => {
@@ -36,6 +38,8 @@ SPDX-License-Identifier: MPL-2.0
 	const PAGE_SIZE = 20;
 	type Filter = 'all' | 'public' | 'private' | 'quiztivity';
 	let filter: Filter = $state('all');
+	// null: alle, '': ohne Kategorie
+	let category: string | null = $state(null);
 	let sort: 'edited' | 'played' | 'title' = $state('edited');
 	let visible_count = $state(PAGE_SIZE);
 
@@ -46,7 +50,7 @@ SPDX-License-Identifier: MPL-2.0
 		...data.quiztivities.map((q) => ({ ...q, type: 'quiztivity', edited: q.created_at }))
 	]);
 	let fuse = $derived(
-		new Fuse(all_items, { keys: ['title', 'description'], threshold: 0.3, ignoreLocation: true })
+		new Fuse(all_items, { keys: ['title', 'description', 'category'], threshold: 0.3, ignoreLocation: true })
 	);
 	let filters = $derived([
 		{ id: 'all', label: $t('design.filter_all') },
@@ -55,7 +59,22 @@ SPDX-License-Identifier: MPL-2.0
 		...(data.quiztivities.length > 0 ? [{ id: 'quiztivity', label: 'Quiztivity' }] : [])
 	] as { id: Filter; label: string }[]);
 
+	let categories = $derived.by(() => {
+		const counts = new Map<string, number>();
+		for (const q of data.quizzes) {
+			if (q.category) counts.set(q.category, (counts.get(q.category) ?? 0) + 1);
+		}
+		return [...counts].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
+	});
+	let uncategorized = $derived(data.quizzes.filter((q) => !q.category).length);
+	$effect(() => {
+		// Die gewählte Kategorie gibt es nicht mehr, zum Beispiel nach dem Ändern des letzten Quiz
+		const exists = category ? categories.some(([name]) => name === category) : uncategorized > 0;
+		if (category !== null && !exists) category = null;
+	});
+
 	const matches_filter = (item) => {
+		if (category !== null && (item.type !== 'quiz' || (item.category ?? '') !== category)) return false;
 		if (filter === 'all') return true;
 		if (filter === 'quiztivity') return item.type === 'quiztivity';
 		return item.type === 'quiz' && item.public === (filter === 'public');
@@ -155,6 +174,22 @@ SPDX-License-Identifier: MPL-2.0
 					>
 				{/each}
 			</div>
+			{#if categories.length > 0}
+				<select
+					bind:value={category}
+					onchange={() => (visible_count = PAGE_SIZE)}
+					aria-label={$t('design.category')}
+					class="input w-full font-semibold sm:w-auto sm:max-w-64"
+				>
+					<option value={null}>{$t('design.all_categories')}</option>
+					{#each categories as [name, count] (name)}
+						<option value={name}>{name} ({count})</option>
+					{/each}
+					{#if uncategorized > 0}
+						<option value="">{$t('design.no_category')} ({uncategorized})</option>
+					{/if}
+				</select>
+			{/if}
 			<label class="flex items-center gap-2.5 md:ml-auto">
 				<span class="text-secondary">{$t('design.sort')}</span>
 				<select bind:value={sort} disabled={search_term.trim() !== ''} class="input w-auto font-semibold disabled:opacity-50">
@@ -178,11 +213,16 @@ SPDX-License-Identifier: MPL-2.0
 						<h2 class="line-clamp-2 font-sans leading-snug font-bold tracking-normal [overflow-wrap:anywhere] sm:text-lg">
 							{@html quiz.title}
 						</h2>
-						<p class="text-muted text-[0.9375rem]">
+						<p class="text-muted flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem]">
 							{#if quiz.type === 'quiz'}
-								{quiz.question_count}
-								{$t('words.question', { count: quiz.question_count })},
-								{quiz.public ? $t('words.public') : $t('words.private')}
+								<span>
+									{quiz.question_count}
+									{$t('words.question', { count: quiz.question_count })},
+									{quiz.public ? $t('words.public') : $t('words.private')}
+								</span>
+								{#if quiz.category}
+									<span class="chip max-w-full [overflow-wrap:anywhere]">{quiz.category}</span>
+								{/if}
 							{:else}
 								Quiztivity
 							{/if}
@@ -239,6 +279,9 @@ SPDX-License-Identifier: MPL-2.0
 								<button onclick={() => (analytics_quiz_selected = quiz)} class="menu-item"
 									>{$t('words.stats')}</button
 								>
+								<button onclick={() => (category_quiz = quiz)} class="menu-item"
+									>{$t('design.set_category')}</button
+								>
 								<button onclick={() => (download_id = quiz.id)} class="menu-item"
 									>{$t('words.download')}</button
 								>
@@ -270,6 +313,9 @@ SPDX-License-Identifier: MPL-2.0
 
 {#if download_id}
 	<DownloadQuiz bind:quiz_id={download_id} />
+{/if}
+{#if category_quiz}
+	<CategoryDialog bind:quiz={category_quiz} />
 {/if}
 {#if start_game !== null}
 	<StartGamePopup bind:quiz_id={start_game} />

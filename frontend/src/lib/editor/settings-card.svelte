@@ -6,6 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 	import type { EditorData } from '$lib/quiz_types';
 	import { getLocalization } from '$lib/i18n';
 	import Spinner from '$lib/Spinner.svelte';
+	import CategoryInput from '$lib/components/CategoryInput.svelte';
 	import InlineEditor from '$lib/inline-editor.svelte';
 	const { t } = getLocalization();
 
@@ -35,6 +36,11 @@ SPDX-License-Identifier: MPL-2.0
 	<div>
 		<label class="label" for="desc-input">{$t('words.description')}</label>
 		<textarea id="desc-input" bind:value={data.description} rows="3" class="input"></textarea>
+	</div>
+
+	<div>
+		<label class="label" for="category-input">{$t('design.category')}</label>
+		<CategoryInput id="category-input" bind:value={data.category} />
 	</div>
 
 	<fieldset>

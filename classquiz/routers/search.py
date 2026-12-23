@@ -11,6 +11,7 @@ from uuid import UUID
 from typing import Optional, List, Any
 from meilisearch.errors import MeilisearchApiError
 from classquiz.helpers import meilisearch_init
+from classquiz.helpers.category import normalize
 
 settings = settings()
 
@@ -23,6 +24,7 @@ class Hit(pydantic.BaseModel):
     description: str
     user: str
     imported_from_kahoot: Optional[bool]
+    category: Optional[str] = None
     formatted: Optional["Hit"] = pydantic.Field(None, alias="_formatted")
 
 
@@ -48,6 +50,11 @@ class SearchData(pydantic.BaseModel):
     attributesToHighlight: Optional[list[str]] = None
     # matches: Optional[bool] = False
     sort: Optional[list[str]] = None
+    category: Optional[str] = None
+
+
+def _category_filter(category: str) -> str:
+    return f'category = "{normalize(category)}"'
 
 
 async def _perform_search(query: str, params: dict) -> dict[str, Any]:
@@ -67,7 +74,7 @@ async def search(data: SearchData):
         {
             "offset": data.offset,
             "limit": data.limit,
-            "filter": data.filter,
+            "filter": [f for f in (data.filter, data.category and _category_filter(data.category)) if f] or None,
             "cropLength": data.cropLength,
             # "matches": data.matches,
             # "facetsDistribution": data.facetsDistribution,
