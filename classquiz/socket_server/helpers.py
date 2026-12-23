@@ -112,13 +112,12 @@ def check_order_question(
 
 
 def check_text_question(answer: str, answers: list[TextQuizAnswer]) -> bool:
+    # Phone keyboards like to add spaces, so these don't make an answer wrong
+    answer = " ".join(answer.split())
     for q in answers:
-        if q.case_sensitive:
-            if answer == q.answer:
-                return True
-        else:
-            if answer.lower() == q.answer.lower():
-                return True
+        solution = " ".join(q.answer.split())
+        if answer == solution or (not q.case_sensitive and answer.lower() == solution.lower()):
+            return True
     return False
 
 

@@ -34,11 +34,13 @@ SPDX-License-Identifier: MPL-2.0
 	);
 </script>
 
-<div class="flex min-h-18 w-full items-center gap-5 px-6 pt-4 text-lg font-semibold lg:px-10">
+<div
+	class="flex min-h-18 w-full flex-wrap items-center gap-x-6 gap-y-2 px-6 pt-4 text-lg font-semibold lg:px-10 lg:text-xl"
+>
 	{#if idx >= 0}
 		<span class="shrink-0">{$t('design.question_of', { n: idx + 1, total: q.length })}</span>
 	{/if}
-	<div class="bg-surface h-3.5 flex-1 overflow-hidden rounded-full">
+	<div class="bg-surface h-3.5 min-w-24 flex-1 overflow-hidden rounded-full">
 		{#if idx >= 0 && !time_up && !is_slide}
 			<div
 				class="h-full rounded-full bg-[#ffb020] transition-all duration-1000 ease-linear"
@@ -47,7 +49,20 @@ SPDX-License-Identifier: MPL-2.0
 		{/if}
 	</div>
 
-	<!-- Actions -->
+	{#if idx >= 0 && !is_slide && !has_results}
+		<span
+			class="font-display shrink-0 text-4xl leading-none font-extrabold tabular-nums lg:text-5xl"
+			aria-label="{game_state.timer_res} {$t('design.seconds')}">{game_state.timer_res} s</span
+		>
+		<span class="text-secondary shrink-0">
+			{$t('design.done_of', {
+				n: game_state.answer_count,
+				total: game_state.players.length
+			})}
+		</span>
+	{/if}
+
+	{#if game_state.control_visible}
 	<div>
 		{#if is_last && ((time_up && has_results) || is_slide)}
 			{#if final_not_shown}
@@ -122,4 +137,5 @@ SPDX-License-Identifier: MPL-2.0
 			{/if}
 		{/if}
 	</div>
+	{/if}
 </div>

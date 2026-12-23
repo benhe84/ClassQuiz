@@ -5,9 +5,12 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params, parent }) => {
+export const load: PageServerLoad = async ({ params, parent, request }) => {
 	const { quiz_id } = params;
-	const res = await fetch(`${process.env.API_URL}/api/v1/quiz/get/public/${quiz_id}`);
+	const res = await fetch(`${process.env.API_URL}/api/v1/quiz/get/public/${quiz_id}`, {
+		// Private Quiz gibt das Backend nur an ihre Besitzer heraus
+		headers: { cookie: request.headers.get('cookie') ?? '' }
+	});
 	const { email } = await parent();
 	if (res.status === 404 || res.status === 400) {
 		error(404);

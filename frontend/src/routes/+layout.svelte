@@ -9,16 +9,23 @@ SPDX-License-Identifier: MPL-2.0
 	import '../app.css';
 	import Navbar from '$lib/navbar.svelte';
 	import Footer from '$lib/footer.svelte';
-	import { pathname } from '$lib/stores';
+	import { pathname, signedIn } from '$lib/stores';
+	import { page } from '$app/state';
 	import { navbarVisible } from '$lib/stores.svelte';
 	import { footerVisible } from '$lib/stores.svelte';
 	import { initLocalizationContext } from '$lib/i18n';
 	import { browser } from '$app/environment';
 	import CommandPalette from '$lib/components/commandpalette.svelte';
+	import BottomNav from '$lib/components/BottomNav.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 
 	interface Props { children?: import('svelte').Snippet; }
 	let { children }: Props = $props();
+
+	// Beim Spielen eines Quiztivity sitzt unten schon dessen eigene Leiste
+	let bottom_nav = $derived(
+		navbarVisible.visible && $signedIn && !page.url.pathname.startsWith('/quiztivity/play')
+	);
 
 	const plausible_data_url = import.meta.env.VITE_PLAUSIBLE_DATA_URL;
 
@@ -31,7 +38,7 @@ SPDX-License-Identifier: MPL-2.0
 	initLocalizationContext(start_language);
 </script>
 
-<div class="flex min-h-screen flex-col">
+<div class="flex min-h-screen flex-col" class:max-sm:pb-16={bottom_nav}>
 	{#if navbarVisible.visible}
 		<Navbar />
 	{/if}
@@ -42,8 +49,11 @@ SPDX-License-Identifier: MPL-2.0
 	{#if footerVisible.visible}
 		<Footer />
 	{/if}
+	{#if bottom_nav}
+		<BottomNav />
+	{/if}
 	{#if navbarVisible.visible}
-		<ThemeToggle />
+		<ThemeToggle raised={bottom_nav} />
 	{/if}
 </div>
 

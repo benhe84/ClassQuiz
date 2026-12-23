@@ -70,13 +70,14 @@ SPDX-License-Identifier: MPL-2.0
 	};
 </script>
 
+<p class="text-secondary -mt-1.5 mb-3">{$t('design.mark_right')}</p>
 <div class="grid gap-3 sm:grid-cols-2">
 	{#if Array.isArray(data.questions[selected_question].answers)}
 		{#each data.questions[selected_question].answers as answer, index}
 			<div class="border-field bg-surface flex flex-col overflow-hidden rounded-2xl border-2" class:answer-right={answer.right}>
 				<div class="flex">
 					<label
-						class="relative grid w-14 shrink-0 cursor-pointer place-items-center"
+						class="relative grid w-12 shrink-0 sm:w-14 cursor-pointer place-items-center"
 						style={answer_style(answer.color, index)}
 						title={$t('design.change_color')}
 					>
@@ -92,16 +93,30 @@ SPDX-License-Identifier: MPL-2.0
 							}}
 						/>
 					</label>
-					<input
+					<textarea
 						bind:value={answer.answer}
-						type="text"
-						class="min-h-14 min-w-0 flex-1 bg-transparent px-4 text-lg font-semibold outline-offset-[-3px]"
+						rows="1"
+						class="field-sizing-content min-h-14 min-w-0 flex-1 resize-none bg-transparent px-3 py-3.5 text-lg leading-snug font-semibold outline-offset-[-3px] sm:px-4"
 						aria-label="{$t('words.answer')} {index + 1}"
 						placeholder={$t('editor.enter_answer')}
-					/>
+						onkeydown={(e) => e.key === 'Enter' && e.preventDefault()}
+					></textarea>
+					<label
+						class="right-toggle"
+						class:is-right={answer.right}
+						title={$t('design.right_answer')}
+					>
+						<input
+							type="checkbox"
+							class="sr-only"
+							bind:checked={answer.right}
+							aria-label="{$t('design.right_answer')} {index + 1}"
+						/>
+						<svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
+					</label>
 					<button
 						type="button"
-						class="icon-btn m-1.5"
+						class="icon-btn my-auto w-9 sm:mr-1 sm:w-11"
 						aria-label={$t('design.remove_answer')}
 						title={$t('design.remove_answer')}
 						onclick={() => {
@@ -111,10 +126,6 @@ SPDX-License-Identifier: MPL-2.0
 						}}><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12" /></svg></button
 					>
 				</div>
-				<label class="border-base flex min-h-12 cursor-pointer items-center gap-3 border-t px-4 font-semibold">
-					<input type="checkbox" class="h-5 w-5" bind:checked={answer.right} />
-					{$t('design.right_answer')}
-				</label>
 			</div>
 		{/each}
 	{/if}
@@ -132,5 +143,29 @@ SPDX-License-Identifier: MPL-2.0
 <style>
 	.answer-right {
 		border-color: var(--success);
+	}
+	.right-toggle {
+		display: grid;
+		width: 2.75rem;
+		height: 2.75rem;
+		margin-block: auto;
+		flex-shrink: 0;
+		cursor: pointer;
+		place-items: center;
+		border: 2px solid var(--field);
+		border-radius: 0.75rem;
+		color: transparent;
+	}
+	.right-toggle:hover {
+		color: var(--field);
+	}
+	.right-toggle.is-right {
+		border-color: #0f766e;
+		background-color: #0f766e;
+		color: #ffffff;
+	}
+	.right-toggle:focus-within {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
 	}
 </style>

@@ -9,6 +9,8 @@ SPDX-License-Identifier: MPL-2.0
 	import { getLocalization } from '$lib/i18n';
 
 	const { t } = getLocalization();
+	/** raised: am Handy über der unteren Menüleiste */
+	let { raised = false }: { raised?: boolean } = $props();
 	let dark = $state(false);
 
 	onMount(() => {
@@ -28,7 +30,7 @@ SPDX-License-Identifier: MPL-2.0
 	aria-pressed={dark}
 	aria-label={$t('index_page.dark_mode')}
 	title={$t('index_page.dark_mode')}
-	class="text-muted border-base bg-surface hover:bg-surface-2 fixed right-4 bottom-4 z-30 grid h-11 w-11 place-items-center rounded-full border transition print:hidden"
+	class="text-muted border-base bg-surface hover:bg-surface-2 fixed right-4 z-30 grid h-11 w-11 place-items-center rounded-full border transition print:hidden {raised ? 'bottom-20 sm:bottom-4' : 'bottom-4'}"
 >
 	<svg
 		class="h-5 w-5"

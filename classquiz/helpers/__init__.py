@@ -14,7 +14,7 @@ from openpyxl import load_workbook
 
 from classquiz.db.models import Quiz, User, QuizQuestion, ABCDQuizAnswer
 import xlsxwriter
-from aiohttp import ClientSession
+from aiohttp import ClientError, ClientSession
 from io import BytesIO
 from PIL import Image
 from classquiz.config import meilisearch, settings, LOGGER
@@ -63,29 +63,29 @@ async def generate_spreadsheet(
     _ = worksheet.write(0, 3, "Correct answers")
     _ = worksheet.write(0, 4, "Correct answers")
     _ = worksheet.write(0, 5, "Wrong answers")
-    for i, _ in enumerate(quiz_results):
-        question = quiz.questions[i]
-        try:
-            answer_data = quiz_results[str(i)]
-        except KeyError:
+    for i, question in enumerate(quiz.questions):
+        answer_data = quiz_results.get(str(i))
+        # slides and skipped questions don't have any answers
+        if not answer_data:
             continue
         _ = worksheet.write(i + 1, 0, question["question"])
         _ = worksheet.write(i + 1, 1, question["time"])
 
-        try:
-            async with (
-                ClientSession() as session,
-                session.get(f"{settings.root_address}/api/v1/storage/download/{question['image']}") as response,
-            ):
-                content_type = response.headers.get("Content-Type")
-                if content_type is not None and "image" in content_type:
-                    img_data = BytesIO(await response.read())
-                    _ = worksheet.insert_image(i + 1, 2, question["image"], {"image_data": img_data})
-                    image = Image.open(img_data)
-                    _ = worksheet.set_row(i + 1, image.height)
-                    _ = worksheet.set_column(2, 2, image.width)
-        except TypeError:
-            pass
+        if question.get("image"):
+            try:
+                async with (
+                    ClientSession() as session,
+                    session.get(f"{settings.root_address}/api/v1/storage/download/{question['image']}") as response,
+                ):
+                    content_type = response.headers.get("Content-Type")
+                    if content_type is not None and "image" in content_type:
+                        img_data = BytesIO(await response.read())
+                        _ = worksheet.insert_image(i + 1, 2, question["image"], {"image_data": img_data})
+                        image = Image.open(img_data)
+                        _ = worksheet.set_row(i + 1, image.height)
+                        _ = worksheet.set_column(2, 2, image.width)
+            except (TypeError, ClientError):
+                pass
         answer_amount = len(answer_data)
         correct_answers = 0
         wrong_answers = 0
@@ -227,7 +227,9 @@ async def meilisearch_init():
         meili_data = []
         for quiz in quizzes:
             meili_data.append(await get_meili_data(quiz))
-        meilisearch.index(settings.meilisearch_index).add_documents(meili_data)
+        # MeiliSearch rejects an empty list, which would stop the server from starting
+        if meili_data:
+            meilisearch.index(settings.meilisearch_index).add_documents(meili_data)
     # --- END ---
     meilisearch.index(settings.meilisearch_index).update_settings({"sortableAttributes": ["created_at"]})
     LOGGER.info("Finished MeiliSearch synchronisation")

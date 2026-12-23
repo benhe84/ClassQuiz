@@ -403,6 +403,7 @@ SPDX-License-Identifier: MPL-2.0
 
 	/* Tabellen */
 	.table-wrap {
+		position: relative; /* hält .sr-only-Texte im Scrollbereich */
 		overflow-x: auto;
 		border: 1px solid var(--border);
 		border-radius: 1.125rem;
@@ -466,6 +467,12 @@ SPDX-License-Identifier: MPL-2.0
 		border-radius: 9999px;
 		background-color: #ffffff;
 		transition: transform 0.15s;
+	}
+	/* Größere Tippfläche als der sichtbare Schalter */
+	.switch::before {
+		position: absolute;
+		inset: -0.625rem 0;
+		content: '';
 	}
 	.switch-on {
 		background-color: var(--primary);

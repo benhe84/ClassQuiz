@@ -18,28 +18,28 @@ SPDX-License-Identifier: MPL-2.0
 	import * as yup from 'yup';
 
 	const registerSchema = yup.object({
-		email: yup.string().email('Email must be valid!').required(),
+		email: yup.string().email($t('validation.email')).required($t('validation.required')),
 		password1: yup
 			.string()
-			.required()
-			.min(8, 'Password must be at least 8 characters long!')
-			.max(100, 'Password must be at most 100 characters long!'),
+			.required($t('validation.required'))
+			.min(8, $t('validation.pw_min'))
+			.max(100, $t('validation.pw_max')),
 		password2: yup
 			.string()
-			.required()
-			.test('equal', 'Passwords do not match!', function (v) {
+			.required($t('validation.required'))
+			.test('equal', $t('validation.pw_equal'), function (v) {
 				const ref = yup.ref('password1');
 				return v === this.resolve(ref);
 			}),
 		username: yup
 			.string()
-			.required()
-			.min(3, 'Username must be at least 3 characters long')
-			.max(20, 'Username must be at most 20 characters long'),
+			.required($t('validation.required'))
+			.min(3, $t('validation.name_min'))
+			.max(20, $t('validation.name_max')),
 		privacy_accept: yup
 			.boolean()
-			.oneOf([true], 'You must accept the privacy policy to register!'),
-		tos_accept: yup.boolean().oneOf([true], 'You must accept the terms of service to register!')
+			.oneOf([true], $t('validation.privacy')),
+		tos_accept: yup.boolean().oneOf([true], $t('validation.tos'))
 	});
 
 	const { form, errors, touched, isValid, isSubmitting } = createForm<

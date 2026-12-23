@@ -7,6 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 	import type { EditorData, Question } from './quiz_types';
 	import Sidebar from '$lib/editor/sidebar.svelte';
 	import SettingsCard from '$lib/editor/settings-card.svelte';
+	import MobileNav from '$lib/editor/mobile_nav.svelte';
 	import QuizCard from '$lib/editor/card.svelte';
 	import Spinner from './Spinner.svelte';
 	import { getLocalization } from '$lib/i18n';
@@ -49,14 +50,14 @@ SPDX-License-Identifier: MPL-2.0
 			const json = await res.json();
 			edit_id = json.token;
 		} else {
-			alert('Error!');
+			alert($t('design.save_error'));
 		}
 	};
 
 	const confirmUnload = (event: BeforeUnloadEvent) => {
 		if (!confirm_to_leave) return;
 		event.preventDefault();
-		event.returnValue = 'Are you sure you want to leave?';
+		event.returnValue = $t('design.leave_editor');
 		localStorage.setItem('edit_game', JSON.stringify(data));
 		return 'unload';
 	};
@@ -73,7 +74,7 @@ SPDX-License-Identifier: MPL-2.0
 			confirm_to_leave = false;
 			window.location.href = '/dashboard';
 		} else {
-			alert('Error');
+			alert($t('design.save_error'));
 		}
 	};
 </script>
@@ -87,13 +88,16 @@ SPDX-License-Identifier: MPL-2.0
 		<header
 			class="bg-surface border-base sticky top-0 z-30 flex flex-wrap items-center gap-x-5 gap-y-2 border-b px-4 py-2.5 sm:px-6"
 		>
-			<a href="/dashboard" class="link py-2">{$t('words.back')}</a>
+			<a href="/dashboard" class="link py-2" aria-label={$t('words.back')}>
+				<svg class="h-6 w-6 sm:hidden" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+				<span class="hidden sm:inline">{$t('words.back')}</span></a
+			>
 			<p class="font-display min-w-0 flex-1 truncate text-xl font-bold">
 				{@html data.title || $t('dashboard.create_quiz')}
 			</p>
 			{#if schemaInvalid}
 				<p class="text-danger order-last w-full font-semibold sm:order-none sm:w-auto" role="status">
-					{yupErrorMessage}
+					{$t(yupErrorMessage)}
 				</p>
 			{/if}
 			<button type="submit" disabled={schemaInvalid} class="btn btn-primary">
@@ -103,7 +107,7 @@ SPDX-License-Identifier: MPL-2.0
 
 		<div class="mx-auto grid w-full max-w-[90rem] flex-1 items-start lg:grid-cols-[18rem_1fr]">
 			<Sidebar bind:data bind:selected_question />
-			<div class="min-w-0 px-4 pb-24 sm:px-6 lg:py-6">
+			<div class="min-w-0 px-4 pt-4 pb-32 sm:px-6 lg:py-6">
 				{#if selected_question === -1 || !data.questions[selected_question]}
 					<SettingsCard bind:data bind:edit_id />
 				{:else}
@@ -113,5 +117,6 @@ SPDX-License-Identifier: MPL-2.0
 				{/if}
 			</div>
 		</div>
+		<MobileNav bind:data bind:selected_question />
 	</form>
 {/await}

@@ -7,8 +7,11 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import type { Question } from '$lib/quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types';
-	import { answer_style } from '$lib/answer_style';
+	import { answer_style, get_answer_color } from '$lib/answer_style';
+	import { getLocalization } from '$lib/i18n';
 	import AnswerShape from '$lib/components/AnswerShape.svelte';
+
+	const { t } = getLocalization();
 
 	interface Props {
 		data: any;
@@ -20,28 +23,51 @@ SPDX-License-Identifier: MPL-2.0
 	let bars = $derived(
 		question.answers.map((answer, i) => ({
 			text: answer.answer,
-			style: answer_style(answer.color, i),
+			color: get_answer_color(answer.color, i),
 			right: question.type === QuizQuestionType.VOTING ? undefined : (answer.right ?? true),
 			count: data.filter((d) => d.answer === answer.answer).length
 		}))
 	);
-	let highest = $derived(Math.max(1, ...bars.map((bar) => bar.count)));
 </script>
 
-<ul class="flex w-full flex-col gap-3">
+<ul class="flex w-full flex-col gap-1.5">
 	{#each bars as bar, i}
-		<li class="flex items-center gap-4 text-xl font-bold lg:text-2xl">
-			<div
-				class="relative flex min-h-16 min-w-16 items-center rounded-2xl transition-all"
-				style="{bar.style} width: {(bar.count / highest) * 55}%"
-				class:opacity-45={bar.right === false}
+		<li
+			class="flex items-start gap-4 rounded-2xl px-4 py-[calc(var(--fit,1)*0.7rem)]"
+			class:bg-surface={bar.right}
+		>
+			<span
+				class="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-xl"
+				style={answer_style(bar.color, i)}><AnswerShape index={i} class="h-6 w-6" /></span
 			>
-				<AnswerShape index={i} class="mx-4 h-8 w-8" />
+			<div class="flex min-w-0 flex-1 flex-col gap-2">
+				<p
+					class="text-[length:calc(var(--fit,1)*clamp(1.125rem,1.7vw,2rem))] leading-snug [overflow-wrap:anywhere] {bar.right
+						? 'font-bold'
+						: 'font-medium'}"
+				>
+					{@html bar.text}
+				</p>
+				<div class="bg-surface-2 h-3.5 overflow-hidden rounded-full">
+					<div
+						class="h-full rounded-full transition-[width] duration-700"
+						style="width: {(bar.count / Math.max(1, data.length)) * 100}%; background-color: {bar.right ===
+						false
+							? 'var(--field)'
+							: bar.color}"
+					></div>
+				</div>
 			</div>
-			<span class="w-10 shrink-0 tabular-nums">{bar.count}</span>
-			<span class="min-w-0 flex-1 [overflow-wrap:anywhere]">
-				{@html bar.text}{#if bar.right}&nbsp;✓{/if}
-			</span>
+			<div class="w-26 shrink-0 text-right">
+				<p
+					class="font-display text-[length:calc(var(--fit,1)*2.25rem)] leading-none font-extrabold tabular-nums"
+				>
+					{bar.count}
+				</p>
+				{#if bar.right}<p class="text-warning mt-1.5 text-lg leading-none font-bold">
+						✓ {$t('words.correct')}
+					</p>{/if}
+			</div>
 		</li>
 	{/each}
 </ul>

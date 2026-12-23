@@ -127,11 +127,6 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
     if session_data.edit:
         await arq.enqueue_job("quiz_update", old_quiz_data, old_quiz_data.id, _defer_by=2)
         quiz = old_quiz_data
-        meilisearch.index(settings.meilisearch_index).update_documents([await get_meili_data(quiz)])
-        if not quiz_input.public:
-            meilisearch.index(settings.meilisearch_index).delete_document(str(quiz.id))
-        else:
-            meilisearch.index(settings.meilisearch_index).add_documents([await get_meili_data(quiz)])
         quiz.title = quiz_input.title
         quiz.public = quiz_input.public
         quiz.description = quiz_input.description
@@ -151,6 +146,11 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
         await redis.delete(f"edit_session:{edit_id}")
         await redis.delete(f"edit_session:{edit_id}:images")
         await quiz.update()
+        # The index has to be updated after the changes, otherwise the search keeps showing the old title
+        if quiz.public:
+            meilisearch.index(settings.meilisearch_index).add_documents([await get_meili_data(quiz)])
+        else:
+            meilisearch.index(settings.meilisearch_index).delete_document(str(quiz.id))
         return quiz
     else:
         quiz = Quiz(

@@ -15,8 +15,6 @@ SPDX-License-Identifier: MPL-2.0
 	import Analytics from './Analytics.svelte';
 	import QuizCover from '$lib/components/QuizCover.svelte';
 	import AnswerShape from '$lib/components/AnswerShape.svelte';
-	import Spinner from '$lib/Spinner.svelte';
-	import { onMount } from 'svelte';
 
 	interface Props {
 		data: PageData;
@@ -34,32 +32,50 @@ SPDX-License-Identifier: MPL-2.0
 	signedIn.set(true);
 	navbarVisible.visible = true;
 	const { t } = getLocalization();
-	let items_to_show = $state([]);
-	let all_items: Array<any> = $state();
-	let fuse;
 
-	const getData = async () => {
-		const items: any[] = [];
-		for (const q of data.quizzes) items.push({ ...q, type: 'quiz' });
-		for (const q of data.quiztivities) items.push({ ...q, type: 'quiztivity' });
-		const f = new Fuse(items, { keys: ['title', 'description'], findAllMatches: true });
-		return { items, fuse: f };
+	const PAGE_SIZE = 20;
+	type Filter = 'all' | 'public' | 'private' | 'quiztivity';
+	let filter: Filter = $state('all');
+	let sort: 'edited' | 'played' | 'title' = $state('edited');
+	let visible_count = $state(PAGE_SIZE);
+
+	const plain = (html: string | null) => (html ?? '').replace(/<[^>]*>/g, '');
+
+	let all_items = $derived([
+		...data.quizzes.map((q) => ({ ...q, type: 'quiz', edited: q.updated_at })),
+		...data.quiztivities.map((q) => ({ ...q, type: 'quiztivity', edited: q.created_at }))
+	]);
+	let fuse = $derived(
+		new Fuse(all_items, { keys: ['title', 'description'], threshold: 0.3, ignoreLocation: true })
+	);
+	let filters = $derived([
+		{ id: 'all', label: $t('design.filter_all') },
+		{ id: 'public', label: $t('words.public') },
+		{ id: 'private', label: $t('words.private') },
+		...(data.quiztivities.length > 0 ? [{ id: 'quiztivity', label: 'Quiztivity' }] : [])
+	] as { id: Filter; label: string }[]);
+
+	const matches_filter = (item) => {
+		if (filter === 'all') return true;
+		if (filter === 'quiztivity') return item.type === 'quiztivity';
+		return item.type === 'quiz' && item.public === (filter === 'public');
 	};
-
-	const search = () => {
-		if (search_term === '') {
-			items_to_show = all_items;
-			return;
-		}
-		items_to_show = fuse.search(search_term).map((r) => r.item);
-	};
-
-	onMount(async () => {
-		const { items, fuse: f } = await getData();
-		all_items = items;
-		items_to_show = items;
-		fuse = f;
+	let matching = $derived.by(() => {
+		const term = search_term.trim();
+		// Bei einer Suche bestimmt die Trefferqualität die Reihenfolge
+		if (term) return fuse.search(term).map((r) => r.item).filter(matches_filter);
+		const items = all_items.filter(matches_filter);
+		if (sort === 'title')
+			return items.sort((a, b) => plain(a.title).localeCompare(plain(b.title), undefined, { numeric: true }));
+		const key = sort === 'played' ? 'last_played' : 'edited';
+		return items.sort((a, b) => (b[key] ?? '').localeCompare(a[key] ?? ''));
 	});
+	let items_to_show = $derived(matching.slice(0, visible_count));
+
+	const format_date = (date: string) => new Date(date).toLocaleDateString([], { dateStyle: 'medium' });
+
+	const edit_link = (quiz) =>
+		quiz.type === 'quiz' ? `/edit?quiz_id=${quiz.id}` : `/quiztivity/edit?id=${quiz.id}`;
 
 	const deleteQuiz = async (to_delete: string, type: 'quiz' | 'quiztivity') => {
 		if (!confirm($t('design.confirm_delete'))) return;
@@ -85,10 +101,17 @@ SPDX-License-Identifier: MPL-2.0
 <div class="page flex flex-col gap-7">
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<h1 class="page-title">{$t('design.my_quizzes')}</h1>
-		<div class="flex flex-wrap gap-2.5">
+		<a
+			href="/create"
+			class="btn btn-primary h-12 w-12 px-0 sm:hidden"
+			aria-label={$t('dashboard.create_quiz')}
+		>
+			<svg class="h-5.5 w-5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+		</a>
+		<div class="flex w-full gap-2.5 max-sm:[&>.btn]:flex-1 sm:w-auto sm:flex-wrap">
 			<a href="/edit/files" class="btn btn-secondary">{$t('words.files_library')}</a>
 			<a href="/import" class="btn btn-secondary">{$t('words.import')}</a>
-			<a href="/create" class="btn btn-primary">
+			<a href="/create" class="btn btn-primary hidden sm:inline-flex">
 				<svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"
 					><path d="M12 5v14M5 12h14" /></svg
 				>
@@ -97,9 +120,7 @@ SPDX-License-Identifier: MPL-2.0
 		</div>
 	</div>
 
-	{#if !all_items}
-		<Spinner />
-	{:else if all_items.length === 0}
+	{#if all_items.length === 0}
 		<div class="card empty">
 			<div class="flex gap-2">
 				{#each [0, 1, 2, 3] as i}
@@ -112,99 +133,137 @@ SPDX-License-Identifier: MPL-2.0
 			<a href="/create" class="btn btn-primary btn-lg">{$t('design.first_quiz')}</a>
 		</div>
 	{:else}
-		<div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+		<div class="flex flex-wrap items-center gap-3">
 			<input
 				type="search"
 				bind:value={search_term}
-				oninput={search}
+				oninput={() => (visible_count = PAGE_SIZE)}
 				placeholder={$t('dashboard.search_for_own_quizzes')}
 				aria-label={$t('dashboard.search_for_own_quizzes')}
-				class="input max-w-md"
+				class="input w-full sm:w-auto sm:min-w-60 sm:max-w-sm sm:flex-1"
 			/>
-			<p class="text-muted" role="status">{items_to_show.length} Quiz</p>
+			<div class="flex flex-wrap gap-1.5" role="group" aria-label={$t('design.visibility')}>
+				{#each filters as option}
+					<button
+						type="button"
+						aria-pressed={filter === option.id}
+						class="btn px-4 {filter === option.id ? 'btn-ink' : 'btn-secondary'}"
+						onclick={() => {
+							filter = option.id;
+							visible_count = PAGE_SIZE;
+						}}>{option.label}</button
+					>
+				{/each}
+			</div>
+			<label class="flex items-center gap-2.5 md:ml-auto">
+				<span class="text-secondary">{$t('design.sort')}</span>
+				<select bind:value={sort} disabled={search_term.trim() !== ''} class="input w-auto font-semibold disabled:opacity-50">
+					<option value="edited">{$t('design.sort_edited')}</option>
+					<option value="played">{$t('design.sort_played')}</option>
+					<option value="title">{$t('design.sort_title')}</option>
+				</select>
+			</label>
 		</div>
 
-		<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+		<ul class="card divide-line divide-y p-0">
 			{#each items_to_show as quiz (quiz.id + quiz.type)}
-				<article class="card flex flex-col p-0">
-					<div class="relative">
-						<QuizCover
-							id={quiz.id}
-							cover_image={quiz.cover_image}
-							class="h-24 rounded-t-[1.0625rem]"
-						/>
-						{#if quiz.type === 'quiztivity'}
-							<span class="absolute top-4 left-4 rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-[#14183a]"
-								>Quiztivity</span
-							>
-						{/if}
-					</div>
-					<div class="flex flex-1 flex-col gap-1 p-5">
-						<h2 class="font-sans text-lg leading-snug font-bold tracking-normal">
+				<li class="flex items-center gap-3 px-3 py-3 sm:gap-4 sm:px-4">
+					<QuizCover
+						id={quiz.id}
+						cover_image={quiz.cover_image}
+						compact
+						class="h-12 w-12 shrink-0 rounded-xl sm:h-14 sm:w-14"
+					/>
+					<div class="min-w-0 flex-1">
+						<h2 class="line-clamp-2 font-sans leading-snug font-bold tracking-normal [overflow-wrap:anywhere] sm:text-lg">
 							{@html quiz.title}
 						</h2>
-						{#if quiz.type === 'quiz'}
-							<p class="text-muted text-[0.9375rem]">
-								{#if quiz.questions}{quiz.questions.length}
-									{$t('words.question', { count: quiz.questions.length })},{/if}
-								{quiz.public ? $t('words.public') : $t('words.private')}
-							</p>
-						{/if}
-						<div class="mt-auto flex gap-2 pt-4">
+						<p class="text-muted text-[0.9375rem]">
 							{#if quiz.type === 'quiz'}
-								<button
-									onclick={() => {
-										start_game = quiz.id;
-									}}
-									class="btn btn-primary flex-1 px-3">{$t('words.start')}</button
-								>
+								{quiz.question_count}
+								{$t('words.question', { count: quiz.question_count })},
+								{quiz.public ? $t('words.public') : $t('words.private')}
 							{:else}
-								<a href="/quiztivity/play?id={quiz.id}" class="btn btn-primary flex-1 px-3"
-									>{$t('words.start')}</a
+								Quiztivity
+							{/if}
+						</p>
+					</div>
+					{#if quiz.type === 'quiz'}
+						<p class="text-muted hidden w-36 shrink-0 text-[0.9375rem] lg:block">
+							{$t('design.last_played')}
+							<span class="block font-semibold text-[var(--text-primary)]">
+								{quiz.last_played ? format_date(quiz.last_played) : $t('design.not_played')}
+							</span>
+						</p>
+					{/if}
+					<div class="flex shrink-0 gap-1 sm:gap-2">
+						{#snippet start_label()}
+							<svg class="h-5 w-5 sm:hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+								><path d="M7 4l13 8-13 8z" /></svg
+							>
+							<span class="sr-only sm:not-sr-only">{$t('words.start')}</span>
+						{/snippet}
+						{#if quiz.type === 'quiz'}
+							<button
+								onclick={() => (start_game = quiz.id)}
+								class="btn btn-primary min-h-12 w-12 px-0 sm:min-h-11 sm:w-auto sm:px-5"
+								>{@render start_label()}</button
+							>
+						{:else}
+							<a
+								href="/quiztivity/play?id={quiz.id}"
+								class="btn btn-primary min-h-12 w-12 px-0 sm:min-h-11 sm:w-auto sm:px-5"
+								>{@render start_label()}</a
+							>
+						{/if}
+						<a href={edit_link(quiz)} class="btn btn-soft hidden px-3.5 md:inline-flex">{$t('words.edit')}</a>
+					<details class="menu relative" name="quizmenu">
+						<summary
+							class="icon-btn bg-surface-2 text-primary cursor-pointer list-none"
+							aria-label={$t('design.more_actions')}
+						>
+							<svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+								><circle cx="4" cy="12" r="2.5" /><circle cx="12" cy="12" r="2.5" /><circle
+									cx="20"
+									cy="12"
+									r="2.5"
+								/></svg
+							>
+						</summary>
+						<div
+							class="bg-surface border-base absolute right-0 top-12 z-20 flex w-52 flex-col rounded-xl border p-1.5 shadow-[0_8px_24px_var(--shadow)]"
+						>
+							<a href={edit_link(quiz)} class="menu-item md:hidden!">{$t('words.edit')}</a>
+								{#if quiz.type === 'quiz'}
+								<a href="/view/{quiz.id}" class="menu-item">{$t('words.view')}</a>
+								<button onclick={() => (analytics_quiz_selected = quiz)} class="menu-item"
+									>{$t('words.stats')}</button
+								>
+								<button onclick={() => (download_id = quiz.id)} class="menu-item"
+									>{$t('words.download')}</button
 								>
 							{/if}
-							<a
-								href={quiz.type === 'quiz'
-									? `/edit?quiz_id=${quiz.id}`
-									: `/quiztivity/edit?id=${quiz.id}`}
-								class="btn btn-soft px-3.5">{$t('words.edit')}</a
+							<button onclick={() => deleteQuiz(quiz.id, quiz.type)} class="menu-item text-danger"
+								>{$t('words.delete')}</button
 							>
-							<details class="menu relative" name="quizmenu">
-								<summary
-									class="icon-btn bg-surface-2 text-primary cursor-pointer list-none"
-									aria-label={$t('design.more_actions')}
-								>
-									<svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-										><circle cx="4" cy="12" r="2.5" /><circle cx="12" cy="12" r="2.5" /><circle
-											cx="20"
-											cy="12"
-											r="2.5"
-										/></svg
-									>
-								</summary>
-								<div
-									class="bg-surface border-base absolute right-0 bottom-13 z-20 flex w-52 flex-col rounded-xl border p-1.5 shadow-[0_8px_24px_var(--shadow)]"
-								>
-									{#if quiz.type === 'quiz'}
-										<a href="/view/{quiz.id}" class="menu-item">{$t('words.view')}</a>
-										<button onclick={() => (analytics_quiz_selected = quiz)} class="menu-item"
-											>{$t('words.stats')}</button
-										>
-										<button onclick={() => (download_id = quiz.id)} class="menu-item"
-											>{$t('words.download')}</button
-										>
-									{/if}
-									<button onclick={() => deleteQuiz(quiz.id, quiz.type)} class="menu-item text-danger"
-										>{$t('words.delete')}</button
-									>
-								</div>
-							</details>
 						</div>
+					</details>
 					</div>
-				</article>
+				</li>
 			{:else}
-				<p class="text-secondary">{$t('design.no_match')}</p>
+				<li class="text-secondary px-5 py-12 text-center">{$t('design.no_match')}</li>
 			{/each}
+		</ul>
+
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<p class="text-muted" role="status">
+				{$t('design.shown_of', { n: items_to_show.length, total: matching.length })}
+			</p>
+			{#if matching.length > visible_count}
+				<button type="button" class="btn btn-secondary" onclick={() => (visible_count += PAGE_SIZE)}>
+					{$t('design.load_more')}
+				</button>
+			{/if}
 		</div>
 	{/if}
 </div>

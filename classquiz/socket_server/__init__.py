@@ -73,18 +73,34 @@ def calculate_score(z: float, t: int) -> int:
     return int(res * 1000)
 
 
-async def set_answer(answers, game_pin: str, q_index: int, data: AnswerData) -> AnswerDataList:
-    if answers is None:
-        answers = AnswerDataList([data])
-    else:
-        answers = AnswerDataList.model_validate_json(answers)
-        answers.append(data)
-    await redis.set(
-        f"game_session:{game_pin}:{q_index}",
-        answers.model_dump_json(),
-        ex=7200,
-    )
-    return answers
+# Appends one answer to the JSON list of a question in a single step. Reading, changing and writing the list in
+# separate steps loses answers as soon as two players answer at the same time.
+_ADD_ANSWER_SCRIPT = """
+if redis.call('SADD', KEYS[2], ARGV[2]) == 0 then
+    return 0
+end
+redis.call('EXPIRE', KEYS[2], ARGV[3])
+local answers = redis.call('GET', KEYS[1])
+if not answers or answers == '[]' then
+    answers = '[' .. ARGV[1] .. ']'
+else
+    answers = string.sub(answers, 1, -2) .. ',' .. ARGV[1] .. ']'
+end
+redis.call('SET', KEYS[1], answers, 'EX', ARGV[3])
+return redis.call('SCARD', KEYS[2])
+"""
+
+
+async def add_answer(game_pin: str, q_index: int, data: AnswerData) -> int | None:
+    """Stores the answer and returns the number of answers, or None if the player has already answered."""
+    key = f"game_session:{game_pin}:{q_index}"
+    count = await redis.eval(_ADD_ANSWER_SCRIPT, 2, key, f"{key}:answered", data.model_dump_json(), data.username, 7200)
+    return int(count) or None
+
+
+async def game_matches(game_pin: str, game_id: str) -> bool:
+    redis_res = await redis.get(f"game:{game_pin}")
+    return redis_res is not None and str(PlayGame.model_validate_json(redis_res).game_id) == game_id
 
 
 @sio.event
@@ -213,6 +229,9 @@ async def register_as_admin(sid: str, data: dict):
         return
     game_pin = data.game_pin
     game_id = data.game_id
+    if not await game_matches(game_pin, game_id):
+        await sio.emit("game_not_found", room=sid)
+        return
     if await redis.get(f"game_session:{game_pin}") is not None:
         await sio.emit("already_registered_as_admin", room=sid)
         return
@@ -303,7 +322,7 @@ async def submit_answer(sid: str, data: dict):
         return
 
     answer_right, answer = check_answer(game_data, data)
-    latency = int(float(session["ping"]))
+    latency = int(float(session.get("ping", 0)))
     time_q_started = datetime.fromisoformat(await redis.get(f"game:{session['game_pin']}:current_time"))
     diff = (time_q_started - now).total_seconds() * 1000  # - timedelta(milliseconds=latency)
     score = 0
@@ -314,7 +333,6 @@ async def submit_answer(sid: str, data: dict):
         )
         if score > 1000:
             score = 1000
-    await redis.hincrby(f"game_session:{session['game_pin']}:player_scores", session["username"], score)
     answer_data = AnswerData(
         username=session["username"],
         answer=answer,
@@ -322,20 +340,18 @@ async def submit_answer(sid: str, data: dict):
         time_taken=abs(diff) - latency,
         score=score,
     )
-    answers = await redis.get(f"game_session:{session['game_pin']}:{data.question_index}")
-    answers = await set_answer(
-        answers,
-        game_pin=session["game_pin"],
-        data=answer_data,
-        q_index=int(float(data.question_index)),
-    )
+    answer_count = await add_answer(session["game_pin"], question_index, answer_data)
+    if answer_count is None:
+        await sio.emit("already_replied", room=sid)
+        return
+    await redis.hincrby(f"game_session:{session['game_pin']}:player_scores", session["username"], score)
     player_count = await redis.scard(f"game_session:{session['game_pin']}:players")
-    await sio.emit("player_answer", {})
-    if len(answers) == player_count:
+    await sio.emit("player_answer", {}, room=f"admin:{session['game_pin']}")
+    if answer_count >= player_count:
         game_data = await PlayGame.get_from_redis(session["game_pin"])
         game_data.question_show = False
         await game_data.save(session["game_pin"])
-        await sio.emit("everyone_answered", {})
+        await sio.emit("everyone_answered", {}, room=session["game_pin"])
 
 
 @sio.event
@@ -419,16 +435,16 @@ async def register_as_remote(sid: str, data: dict):
         await sio.emit("error", room=sid)
         print(e)
         return
+    if not await game_matches(data.game_pin, data.game_id):
+        await sio.emit("game_not_found", room=sid)
+        return
     await sio.emit(
         "registered_as_admin",
         {"game_id": data.game_id, "game": await redis.get(f"game:{data.game_pin}")},
         room=sid,
     )
     await sio.emit("control_visibility", {"visible": False}, room=f"admin:{data.game_pin}")
-    session = await get_session(sid, sio)
-    session["game_pin"] = data.game_pin
-    session["admin"] = True
-    session["remote"] = True
+    session = {"game_pin": data.game_pin, "admin": True, "remote": True}
     await save_session(sid, sio, session)
     await sio.enter_room(sid, data.game_pin)
     await sio.enter_room(sid, f"admin:{data.game_pin}")
@@ -460,7 +476,7 @@ async def save_quiz(sid: str):
     if not session["admin"]:
         return
     await save_quiz_to_storage(session["game_pin"])
-    await sio.emit("results_saved_successfully")
+    await sio.emit("results_saved_successfully", room=f"admin:{session['game_pin']}")
 
 
 @sio.event

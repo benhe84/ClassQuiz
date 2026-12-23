@@ -2,9 +2,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-import type { PageLoad } from './$types';
+import { redirect } from '@sveltejs/kit';
 
-export const load = (async ({ fetch }) => {
-	const res = await fetch('/api/v1/storage/list');
-	return { files: await res.json() };
-}) satisfies PageLoad;
+// Die Dateien liegen inzwischen in der Medienbibliothek
+export const load = () => redirect(307, '/edit/files');

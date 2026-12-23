@@ -12,8 +12,10 @@ SPDX-License-Identifier: MPL-2.0
 	interface Props {
 		data: EditorData;
 		selected_question?: any;
+		/** Darstellung im aufklappbaren Bereich am Handy */
+		sheet?: boolean;
 	}
-	let { data = $bindable(), selected_question = $bindable(-1) }: Props = $props();
+	let { data = $bindable(), selected_question = $bindable(-1), sheet = false }: Props = $props();
 	let add_new_question_popup_open = $state(false);
 
 	const empy_slide: Question = {
@@ -41,7 +43,9 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 <aside
-	class="flex gap-1.5 overflow-x-auto p-4 lg:sticky lg:top-[4.1rem] lg:max-h-[calc(100vh-4.1rem)] lg:flex-col lg:overflow-y-auto lg:p-6 lg:pr-2"
+	class="{sheet
+		? 'flex'
+		: 'sticky top-[4.1rem] hidden max-h-[calc(100vh-4.1rem)] overflow-y-auto p-6 pr-2 lg:flex'} flex-col gap-1.5"
 	aria-label={$t('words.question', { count: 2 })}
 >
 	<button
@@ -68,7 +72,7 @@ SPDX-License-Identifier: MPL-2.0
 				</span>
 			</button>
 			{#if index === selected_question && data.questions.length > 1}
-				<span class="flex shrink-0 pr-1 lg:flex-col lg:py-1">
+				<span class="flex shrink-0 pr-1 {sheet ? '' : 'flex-col py-1'}">
 					<button
 						type="button"
 						class="q-move"
@@ -88,7 +92,7 @@ SPDX-License-Identifier: MPL-2.0
 		</div>
 	{/each}
 
-	<div class="flex shrink-0 gap-2 lg:mt-2">
+	<div class="mt-2 flex shrink-0 gap-2">
 		<button
 			type="button"
 			onclick={() => (add_new_question_popup_open = true)}
@@ -121,7 +125,7 @@ SPDX-License-Identifier: MPL-2.0
 	.q-item {
 		display: flex;
 		min-height: 3.25rem;
-		width: 14rem;
+		width: 100%;
 		flex-shrink: 0;
 		align-items: center;
 		border-radius: 0.75rem;
@@ -147,8 +151,8 @@ SPDX-License-Identifier: MPL-2.0
 	}
 	.q-move {
 		display: grid;
-		height: 1.75rem;
-		width: 2rem;
+		height: 2rem;
+		width: 2.25rem;
 		place-items: center;
 		border-radius: 0.375rem;
 	}
@@ -157,10 +161,5 @@ SPDX-License-Identifier: MPL-2.0
 	}
 	.q-move:disabled {
 		opacity: 0.3;
-	}
-	@media (min-width: 1024px) {
-		.q-item {
-			width: 100%;
-		}
 	}
 </style>

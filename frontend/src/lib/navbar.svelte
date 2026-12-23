@@ -106,7 +106,7 @@ SPDX-License-Identifier: MPL-2.0
 	<div class="mx-auto flex max-w-[76rem] items-center gap-5 px-4 py-2.5 sm:px-8">
 		<a href="/" class="shrink-0"><Logo /></a>
 
-		<nav class="hidden items-center gap-1 lg:flex" aria-label="Hauptmenü">
+		<nav class="hidden items-center gap-1 lg:flex" aria-label={$t('design.main_menu')}>
 			{@render nav_links()}
 		</nav>
 		<div class="hidden max-w-xs flex-1 lg:ml-auto lg:block">{@render search_field('nav_search')}</div>
@@ -116,7 +116,7 @@ SPDX-License-Identifier: MPL-2.0
 			type="button"
 			onclick={() => (menu_open = !menu_open)}
 			aria-expanded={menu_open}
-			aria-label="Menü"
+			aria-label={$t('design.menu')}
 			class="icon-btn ml-auto lg:hidden"
 		>
 			<svg
@@ -136,7 +136,7 @@ SPDX-License-Identifier: MPL-2.0
 	{#if menu_open}
 		<nav
 			class="border-base flex flex-col gap-1 border-t px-4 py-3 lg:hidden"
-			aria-label="Hauptmenü"
+			aria-label={$t('design.main_menu')}
 			transition:slide|global={{ duration: 180 }}
 		>
 			<div class="pb-2">{@render search_field('nav_search_mobile')}</div>

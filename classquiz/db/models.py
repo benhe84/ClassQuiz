@@ -264,7 +264,7 @@ class PlayGame(BaseModel):
     def to_player_data(self) -> dict:
         return (
             {
-                **json.loads(self.model_dump_json(exclude={"quiz_id", "questions", "user_id"})),
+                **json.loads(self.model_dump_json(exclude={"quiz_id", "questions", "user_id", "game_id"})),
                 "question_count": len(self.questions),
             },
         )

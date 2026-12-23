@@ -29,68 +29,82 @@ SPDX-License-Identifier: MPL-2.0
 
 	if (cqc_code === 'null') cqc_code = null;
 
+	// Der PIN kommt als Text oder Zahl an
+	const pin = String(game_pin);
 	let player_count = $derived(game_state.players.length);
 </script>
 
-<div class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-6 py-8 lg:px-10">
-	<div class="grid items-center gap-10 lg:grid-cols-[auto_1fr] lg:gap-16">
+<div class="flex min-h-0 flex-1 flex-col md:flex-row">
+	<section
+		class="flex shrink-0 flex-col items-center gap-5 overflow-y-auto bg-[#4338ca] p-6 text-center md:w-[36%] md:max-w-[42rem] md:items-start md:p-[clamp(1.5rem,3vw,4rem)] md:text-left"
+	>
 		<button
 			onclick={() => (fullscreen_open = true)}
-			class="justify-self-center rounded-3xl bg-white p-5 transition hover:bg-[#dde0ee]"
+			class="shrink-0 rounded-3xl bg-white p-4 transition hover:bg-[#dde0ee]"
 			aria-label={$t('design.enlarge')}
 			title={$t('design.enlarge')}
 		>
-			<img alt="QR-Code" src="/api/v1/utils/qr/{game_pin}" class="h-56 w-56 object-contain lg:h-72 lg:w-72" />
+			<img
+				alt="QR-Code"
+				src="/api/v1/utils/qr/{game_pin}"
+				class="h-[min(40vh,24vw)] min-h-48 w-[min(40vh,24vw)] min-w-48 object-contain"
+			/>
 		</button>
-
-		<div class="flex flex-col gap-3 text-center lg:text-left">
-			<p class="text-secondary text-2xl lg:text-3xl">
-				{$t('design.go_to')}
-				<strong class="text-white"
-					>{window.location.host === 'classquiz.de'
-						? 'cquiz.de'
-						: `${window.location.host}/play`}</strong
-				>
-			</p>
-			<p class="text-secondary text-2xl">{$t('words.game_pin')}</p>
-			<p
-				class="font-display text-[clamp(4.5rem,13vw,11rem)] leading-[0.9] font-extrabold tracking-[-0.02em] tabular-nums select-all"
+		<p class="text-xl text-[#e4e3ff] lg:text-[clamp(1.25rem,1.8vw,2.25rem)]">
+			{$t('design.or_go_to')}
+			<strong class="[overflow-wrap:anywhere] text-white"
+				>{window.location.host === 'classquiz.de'
+					? 'cquiz.de'
+					: `${window.location.host}/play`}</strong
 			>
-				{game_pin}
+		</p>
+		<div>
+			<p class="text-xl text-[#e4e3ff] lg:text-[clamp(1.25rem,1.8vw,2.25rem)]">
+				{$t('words.game_pin')}
 			</p>
-			{#if cqc_code}
-				<div class="mt-4 flex flex-wrap items-center gap-4">
-					<p class="text-secondary text-lg">{$t('play_page.join_by_entering_code')}</p>
-					<ControllerCodeDisplay code={cqc_code} />
-				</div>
-			{/if}
+			<p
+				class="font-display flex gap-[0.22em] text-[clamp(3.5rem,7vw,9rem)] leading-none font-extrabold tracking-[-0.02em] tabular-nums select-all"
+				aria-label={pin}
+			>
+				<span>{pin.slice(0, 3)}</span><span>{pin.slice(3)}</span>
+			</p>
 		</div>
-	</div>
+		{#if cqc_code}
+			<div class="flex flex-wrap items-center gap-4">
+				<p class="text-lg text-[#e4e3ff]">{$t('play_page.join_by_entering_code')}</p>
+				<ControllerCodeDisplay code={cqc_code} />
+			</div>
+		{/if}
+	</section>
 
-	<div class="bg-surface flex flex-1 flex-col gap-6 rounded-3xl p-6 lg:p-8">
+	<section
+		class="flex min-h-0 min-w-0 flex-1 flex-col gap-6 p-6 md:p-[clamp(1.5rem,3vw,4rem)] md:pb-6"
+	>
 		<div class="flex flex-wrap items-center justify-between gap-4">
-			<p class="text-2xl font-bold" role="status">
-				{player_count === 1
-					? $t('play_page.players_waiting', { count: player_count })
-					: $t('play_page.players_waiting_plural', { count: player_count })}
-			</p>
+			<h1 class="text-4xl font-extrabold lg:text-[clamp(2.5rem,3.6vw,4.5rem)]" role="status">
+				{player_count === 0
+					? $t('design.lobby_empty')
+					: player_count === 1
+						? $t('design.lobby_one')
+						: $t('design.lobby_many', { n: player_count })}
+			</h1>
 			<button
 				disabled={player_count < 1}
 				onclick={() => socket_game_controls.start_game()}
-				class="btn btn-ink btn-lg min-h-15 px-9 text-xl"
+				class="btn btn-lg min-h-15 bg-[#ffb020] px-8 text-xl text-[#14183a] hover:bg-[#ffc14d]"
 			>
 				{$t('admin_page.start_game')}
 			</button>
 		</div>
 
 		{#if player_count > 0}
-			<ul class="flex flex-wrap gap-3">
+			<ul class="-m-1 grid min-h-0 grid-cols-2 gap-3 overflow-y-auto p-1 lg:grid-cols-3 2xl:grid-cols-4">
 				{#each game_state.players as player (player.username)}
 					<li in:scale={{ duration: 200, start: 0.8 }}>
 						<button
 							onclick={() =>
 								socket_game_controls.kick_player(player.username, game_state.players)}
-							class="bg-surface-2 rounded-xl px-5 py-3 text-xl font-bold transition hover:bg-[#ff7a8a] hover:text-[#14183a] hover:line-through"
+							class="bg-surface min-h-15 w-full rounded-2xl px-5 py-3 text-left text-xl leading-tight font-bold [overflow-wrap:anywhere] transition hover:bg-[#ff7a8a] hover:text-[#14183a] hover:line-through lg:text-[clamp(1.25rem,1.8vw,2rem)]"
 							title={$t('design.kick', { name: player.username })}
 						>
 							{player.username}
@@ -98,11 +112,11 @@ SPDX-License-Identifier: MPL-2.0
 					</li>
 				{/each}
 			</ul>
-			<p class="text-muted mt-auto">{$t('design.kick_hint')}</p>
+			<p class="text-secondary mt-auto text-lg">{$t('design.kick_hint')}</p>
 		{:else}
-			<p class="text-secondary text-xl">{$t('design.nobody')}</p>
+			<p class="text-secondary text-2xl">{$t('design.nobody')}</p>
 		{/if}
-	</div>
+	</section>
 </div>
 
 {#if fullscreen_open}

@@ -115,7 +115,7 @@ SPDX-License-Identifier: MPL-2.0
 		min-height: 5rem;
 		padding: 0.75rem 1.125rem !important;
 		font-family: var(--font-display) !important;
-		font-size: 1.625rem;
+		font-size: clamp(1.25rem, 5vw, 1.625rem);
 		font-weight: 700;
 		line-height: 1.25;
 	}

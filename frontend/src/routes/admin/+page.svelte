@@ -191,7 +191,10 @@ SPDX-License-Identifier: MPL-2.0
 	<title>ClassQuiz - {$t('words.game_pin')} {game_pin}</title>
 </svelte:head>
 
-<div class="stage dark flex min-h-dvh w-full flex-1 flex-col">
+<div
+	class="stage dark flex min-h-dvh w-full flex-1 flex-col"
+	class:md:max-h-dvh={!show_final_results}
+>
 	{#if show_final_results}
 		{#if game_state.control_visible}
 			<div class="fixed top-4 right-4 z-50 flex flex-wrap justify-end gap-2.5">

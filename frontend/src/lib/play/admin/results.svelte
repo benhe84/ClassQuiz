@@ -9,6 +9,7 @@ SPDX-License-Identifier: MPL-2.0
 	import { flip } from 'svelte/animate';
 	import { fly } from 'svelte/transition';
 	import { onMount } from 'svelte';
+	import { fit } from '$lib/fit';
 	import { getLocalization } from '$lib/i18n';
 	import type { Question } from '$lib/quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types';
@@ -52,6 +53,9 @@ SPDX-License-Identifier: MPL-2.0
 		}
 	}
 
+	let shows_answers = $derived(
+		[QuizQuestionType.ABCD, QuizQuestionType.VOTING, QuizQuestionType.TEXT].includes(question.type)
+	);
 	let show_new_score_clicked = $state(false);
 
 	const show_new_score = () => {
@@ -79,21 +83,38 @@ SPDX-License-Identifier: MPL-2.0
 	// https://svelte.dev/repl/96a58afdea2248a5b7e489160ffba887?version=3.44.2
 </script>
 
-<div class="mx-auto grid w-full max-w-7xl flex-1 content-center gap-12 lg:grid-cols-2 lg:gap-16">
-	<section class="flex flex-col gap-5">
-		<h2 class="text-3xl font-bold">{$t('design.leaderboard')}</h2>
+<div
+	use:fit
+	class="mx-auto flex min-h-0 w-full flex-1 flex-col justify-center-safe gap-10 overflow-y-auto lg:flex-row lg:justify-center lg:gap-14 {shows_answers
+		? 'max-w-[110rem]'
+		: 'max-w-3xl'}"
+>
+	{#if shows_answers}
+		<section class="flex min-w-0 flex-1 flex-col gap-[calc(var(--fit)*1.25rem)]">
+			<h1
+				class="text-[length:calc(var(--fit)*clamp(1.5rem,2.4vw,2.75rem))] font-bold [overflow-wrap:anywhere]"
+			>
+				{@html question.question}
+			</h1>
+			<VotingResults data={new_data} {question} />
+		</section>
+	{/if}
+	<section class="flex flex-col gap-4 {shows_answers ? 'lg:w-[32%] lg:max-w-lg' : 'w-full'}">
+		<h2 class="text-[length:calc(var(--fit)*clamp(1.5rem,2.4vw,2.75rem))] font-bold">
+			{$t('design.leaderboard')}
+		</h2>
 		<ol class="flex flex-col gap-2.5">
 			{#each player_names.slice(0, 5) as player, i (player)}
 				<li
 					animate:flip={{ duration: 400 }}
-					class="flex items-center gap-5 rounded-2xl px-6 py-4 text-2xl {i === 0
+					class="flex items-center gap-4 rounded-2xl px-5 py-[calc(var(--fit)*0.9rem)] text-[length:calc(var(--fit)*1.5rem)] {i === 0
 						? 'bg-white text-[#14183a]'
 						: 'bg-surface'}"
 				>
-					<span class="w-7 font-extrabold">{i + 1}</span>
+					<span class="w-6 font-extrabold">{i + 1}</span>
 					<span class="min-w-0 flex-1 truncate font-bold">{player}</span>
 					{#if show_new_score_clicked && score_by_username[player]}
-						<span in:fly|global={{ x: 60 }} class="text-xl tabular-nums opacity-80"
+						<span in:fly|global={{ x: 60 }} class="text-lg tabular-nums opacity-80"
 							>+{score_by_username[player]}</span
 						>
 					{/if}
@@ -102,10 +123,4 @@ SPDX-License-Identifier: MPL-2.0
 			{/each}
 		</ol>
 	</section>
-	{#if [QuizQuestionType.ABCD, QuizQuestionType.VOTING, QuizQuestionType.TEXT].includes(question.type)}
-		<section class="flex flex-col gap-5">
-			<h2 class="text-3xl font-bold">{@html question.question}</h2>
-			<VotingResults data={new_data} {question} />
-		</section>
-	{/if}
 </div>

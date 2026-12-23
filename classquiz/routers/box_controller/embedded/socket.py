@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect, st
 from pydantic import BaseModel, ValidationError
 from classquiz.config import redis
 from classquiz.db.models import PlayGame, QuizQuestionType, AnswerData, GamePlayer
-from classquiz.socket_server import sio, calculate_score, set_answer
+from classquiz.socket_server import sio, calculate_score, add_answer
 
 router = APIRouter()
 
@@ -52,7 +52,6 @@ async def submit_answer_fn(data_answer: int, game_pin: str, player_id: str, now:
     if answer_right:
         score = calculate_score(abs(diff), int(float(question.time)))
     await redis.set(f"answer_given:{player_id}:{game.current_question}", "True", ex=600)
-    await redis.hincrby(f"game_session:{game_pin}:player_scores", username, score)
     answer_data = AnswerData(
         username=username,
         answer=selected_answer,
@@ -60,12 +59,14 @@ async def submit_answer_fn(data_answer: int, game_pin: str, player_id: str, now:
         time_taken=abs(diff),
         score=score,
     )
-    answers = await redis.get(f"game_session:{game_pin}:{game.current_question}")
-    answers = await set_answer(answers, game_pin=game_pin, data=answer_data, q_index=game.current_question)
+    answer_count = await add_answer(game_pin, game.current_question, answer_data)
+    if answer_count is None:
+        return
+    await redis.hincrby(f"game_session:{game_pin}:player_scores", username, score)
     player_count = await redis.scard(f"game_session:{game_pin}:players")
-    await sio.emit("player_answer", {})
-    if answers is not None and len(answers) == player_count:
-        await sio.emit("everyone_answered", {})
+    await sio.emit("player_answer", {}, room=f"admin:{game_pin}")
+    if answer_count >= player_count:
+        await sio.emit("everyone_answered", {}, room=game_pin)
 
 
 button_to_index_map = {"y": 0, "r": 3, "g": 1, "b": 2}

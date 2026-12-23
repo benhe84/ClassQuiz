@@ -150,6 +150,11 @@ class StepInput(BaseModel):
     data: str | dict
 
 
+# After this many wrong attempts, an account can't be logged into until the time (in seconds) has passed
+MAX_FAILED_LOGINS = 10
+FAILED_LOGIN_WINDOW = 300
+
+
 @router.post("/step/{step_id}")
 async def step_1_endpoint(session_id: str, data: StepInput, request: Request, response: Response, step_id: int):
     if step_id < 0 or step_id > 2:
@@ -159,6 +164,23 @@ async def step_1_endpoint(session_id: str, data: StepInput, request: Request, re
         raise HTTPException(401, detail="wrong credentials")
     login_session = LoginSession.model_validate_json(redis_res)
 
+    failed_key = f"login_failed:{login_session.user_id}"
+    # Counted before the check, so that parallel requests can't get around the limit
+    attempts = await redis.incr(failed_key)
+    if attempts == 1:
+        await redis.expire(failed_key, FAILED_LOGIN_WINDOW)
+    if attempts > MAX_FAILED_LOGINS:
+        raise HTTPException(429, detail="too many attempts")
+    result = await _perform_login_step(session_id, login_session, data, request, response, step_id)
+    # A right password with a second factor still missing (202) doesn't reset the counter
+    if not isinstance(result, Response):
+        await redis.delete(failed_key)
+    return result
+
+
+async def _perform_login_step(
+    session_id: str, login_session: LoginSession, data: StepInput, request: Request, response: Response, step_id: int
+):
     if step_id == 1:
         if data.auth_type not in {*login_session.step_1, StartLoginResponseTypes.BACKUP}:
             print("AUTH_TYPE not in data")
@@ -166,6 +188,9 @@ async def step_1_endpoint(session_id: str, data: StepInput, request: Request, re
     elif step_id == 2:
         if data.auth_type not in login_session.step_2:
             print("AUTH_TYPE not in data")
+            raise HTTPException(401)
+        # The second factor alone must never be enough
+        if not login_session.step1_success:
             raise HTTPException(401)
     else:
         print("unknown step")

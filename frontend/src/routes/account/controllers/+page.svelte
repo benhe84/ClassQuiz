@@ -4,6 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 -->
 <script lang="ts">
 	import type { PageData } from './$types';
+	import SettingsShell from '$lib/components/SettingsShell.svelte';
 	import { getLocalization } from '$lib/i18n';
 	const { t } = getLocalization();
 	interface Props { data: PageData; }
@@ -15,9 +16,9 @@ SPDX-License-Identifier: MPL-2.0
 	<title>ClassQuiz - Controller</title>
 </svelte:head>
 
-<div class="page flex flex-col gap-7">
+<SettingsShell>
 	<div class="flex flex-wrap items-center justify-between gap-4">
-		<h1 class="page-title">ClassQuiz-Controller</h1>
+		<h1 class="section-title">ClassQuiz-Controller</h1>
 		{#if controllers.length !== 0}
 			<a href="/account/controllers/add" class="btn btn-primary">{$t('controllers.add_new_controller')}</a>
 		{/if}
@@ -54,4 +55,4 @@ SPDX-License-Identifier: MPL-2.0
 			</table>
 		</div>
 	{/if}
-</div>
+</SettingsShell>

@@ -9,17 +9,16 @@ SPDX-License-Identifier: MPL-2.0
 	import MediaComponent from '$lib/editor/MediaComponent.svelte';
 	import AnswerShape from '$lib/components/AnswerShape.svelte';
 	import { answer_style } from '$lib/answer_style';
+	import { fit } from '$lib/fit';
 	import { getLocalization } from '$lib/i18n';
 
 	interface Props {
 		quiz_data: QuizData;
 		selected_question: number;
 		timer_res: string;
-		answer_count: number;
-		player_count: number;
 	}
 
-	let { quiz_data, selected_question, timer_res, answer_count, player_count }: Props = $props();
+	let { quiz_data, selected_question, timer_res }: Props = $props();
 
 	const { t } = getLocalization();
 
@@ -28,55 +27,66 @@ SPDX-License-Identifier: MPL-2.0
 	let has_tiles = $derived(
 		[QuizQuestionType.ABCD, QuizQuestionType.VOTING, QuizQuestionType.CHECK].includes(question.type)
 	);
+	// Lange Fragen starten kleiner und linksbündig, den Rest übernimmt "fit"
+	let is_long = $derived(question.question.replace(/<[^>]*>/g, '').length > 75);
+	let columns = $derived(
+		!has_tiles || question.answers.length <= 6
+			? 'grid-cols-2'
+			: question.answers.length <= 9
+				? 'grid-cols-3'
+				: 'grid-cols-4'
+	);
+	let row_height = $derived(has_tiles && question.answers.length <= 4 ? 20 : 13);
 	let has_solution = $derived(
 		[QuizQuestionType.ABCD, QuizQuestionType.CHECK].includes(question.type)
 	);
 </script>
 
-<div class="flex flex-1 flex-col gap-6">
-	<div class="flex flex-1 items-center gap-6 lg:gap-10">
-		<div class="w-24 shrink-0 text-center lg:w-36">
-			<p class="font-display text-6xl leading-none font-extrabold tabular-nums lg:text-8xl">{timer_res}</p>
-			<p class="text-secondary mt-1 text-lg lg:text-xl">{$t('design.seconds')}</p>
-		</div>
-		<div class="flex min-w-0 flex-1 flex-col items-center gap-6">
-			<h1 class="text-center text-4xl font-bold [overflow-wrap:anywhere] lg:text-6xl">
-				{@html question.question}
-			</h1>
-			{#if question.image}
-				<MediaComponent
-					src={question.image}
-					muted={false}
-					css_classes="max-h-[34vh] rounded-2xl object-contain"
-				/>
-			{/if}
-		</div>
-		<div class="w-24 shrink-0 text-center lg:w-36">
-			<p class="font-display text-6xl leading-none font-extrabold tabular-nums lg:text-8xl">
-				{answer_count}
-			</p>
-			<p class="text-secondary mt-1 text-lg lg:text-xl">
-				{$t('design.of_done', { total: player_count })}
-			</p>
-		</div>
+<div use:fit class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
+	<div
+		class="flex flex-1 flex-col items-center justify-center gap-6"
+		class:md:items-start={is_long && has_tiles}
+	>
+		<h1
+			class="font-bold [overflow-wrap:anywhere] {is_long && has_tiles
+				? 'md:text-left'
+				: 'text-center'}"
+			style="font-size: calc(var(--fit) * {is_long ? 'clamp(1.75rem, 3.4vw, 4rem)' : 'clamp(2.25rem, 4.8vw, 5.5rem)'})"
+		>
+			{@html question.question}
+		</h1>
+		{#if question.image}
+			<MediaComponent
+				src={question.image}
+				muted={false}
+				css_classes="max-h-[calc(var(--fit)*34vh)] rounded-2xl object-contain"
+			/>
+		{/if}
 	</div>
 
 	{#if has_tiles}
-		<div class="grid grid-cols-2 gap-4">
+		<div class="grid auto-rows-fr gap-4 {columns}">
 			{#each question.answers as answer, i}
 				<div
-					class="flex min-h-[15vh] items-center gap-5 rounded-3xl px-6 py-4 transition-opacity lg:px-8"
-					style={answer_style(answer.color, i)}
-					class:col-span-2={i === question.answers.length - 1 && i % 2 === 0}
+					class="flex items-center gap-[calc(var(--fit)*1.5rem)] rounded-3xl px-6 py-[calc(var(--fit)*1.25rem)] transition-opacity lg:px-8"
+					style="{answer_style(answer.color, i)} min-height: calc(var(--fit) * {row_height}vh)"
+					class:col-span-2={columns === 'grid-cols-2' &&
+						i === question.answers.length - 1 &&
+						i % 2 === 0}
 					class:opacity-35={time_up && has_solution && !answer.right}
 				>
-					<AnswerShape index={i} class="h-10 w-10 lg:h-14 lg:w-14" />
-					<span class="min-w-0 flex-1 text-2xl font-bold [overflow-wrap:anywhere] lg:text-4xl">
+					<AnswerShape
+						index={i}
+						class="h-[calc(var(--fit)*clamp(2rem,3.8vw,4.5rem))] w-[calc(var(--fit)*clamp(2rem,3.8vw,4.5rem))]"
+					/>
+					<span
+						class="min-w-0 flex-1 text-[length:calc(var(--fit)*clamp(1.375rem,2.5vw,3rem))] leading-tight font-bold [overflow-wrap:anywhere]"
+					>
 						{answer.answer}
+						{#if time_up && has_solution && answer.right}
+							<span class="block whitespace-nowrap">✓ {$t('words.correct')}</span>
+						{/if}
 					</span>
-					{#if time_up && has_solution && answer.right}
-						<span class="text-2xl font-bold lg:text-3xl">✓ {$t('words.correct')}</span>
-					{/if}
 				</div>
 			{/each}
 		</div>

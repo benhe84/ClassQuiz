@@ -5,27 +5,28 @@
 // skipcq: JS-C1003
 import * as yup from 'yup';
 
+// Die Meldungen sind Schlüssel der Sprachdateien und werden im Editor übersetzt
 export const ABCDQuestionSchema = yup
 	.array()
 	.of(
 		yup.object({
 			right: yup.boolean().required(),
-			answer: yup.string().required('You need an answer')
+			answer: yup.string().required('validation.answer')
 		})
 	)
-	.min(2, 'You need at least 2 answers')
-	.max(16, "You can't have more than 16 answers");
+	.min(2, 'validation.min2')
+	.max(16, 'validation.max16');
 
 export const VotingQuestionSchema = yup
 	.array()
 	.of(
 		yup.object({
-			answer: yup.string().required('You need an answer'),
+			answer: yup.string().required('validation.answer'),
 			image: yup.string().optional().nullable()
 		})
 	)
-	.min(2, 'You need at least 2 answers')
-	.max(16, "You can't have more than 16 answers");
+	.min(2, 'validation.min2')
+	.max(16, 'validation.max16');
 
 export const RangeQuestionSchema = yup.object({
 	min: yup.number(),
@@ -39,31 +40,31 @@ export const TextQuestionSchema = yup
 	.of(
 		yup.object({
 			case_sensitive: yup.boolean().required(),
-			answer: yup.string().required('You need an answer')
+			answer: yup.string().required('validation.answer')
 		})
 	)
-	.min(1, 'You need at least 1 answer')
-	.max(16, "You can't have more than 16 answers");
+	.min(1, 'validation.min1')
+	.max(16, 'validation.max16');
 
 export const dataSchema = yup.object({
 	public: yup.boolean().required(),
 	type: yup.string(),
 	title: yup
 		.string()
-		.required('A title is required')
-		.min(3, 'The title has to be longer than 3 characters')
-		.max(300, 'The title has to be shorter than 300 characters'),
+		.required('validation.title_req')
+		.min(3, 'validation.title_min')
+		.max(300, 'validation.title_max'),
 	description: yup
 		.string()
-		.required('The description is required!')
-		.min(3, 'The description has to be longer than 3 characters')
-		.max(500, 'The description has to be shorter than 500 characters'),
+		.required('validation.desc_req')
+		.min(3, 'validation.desc_min')
+		.max(500, 'validation.desc_max'),
 	questions: yup
 		.array()
 		.of(
 			yup.object({
-				question: yup.string().required('A question-title is required').max(299),
-				time: yup.number().required().positive('The time has to be positive'),
+				question: yup.string().required('validation.q_req').max(299, 'validation.q_long'),
+				time: yup.number().typeError('validation.time').required('validation.time').positive('validation.time'),
 				image: yup.string().nullable().lowercase(),
 				answers: yup.lazy((v) => {
 					if (Array.isArray(v)) {
@@ -77,13 +78,13 @@ export const dataSchema = yup.object({
 							return VotingQuestionSchema;
 						}
 					} else if (typeof v === 'string' || v instanceof String) {
-						return yup.string().required("The slide mustn't be empty").nullable();
+						return yup.string().required('validation.slide').nullable();
 					} else {
 						return RangeQuestionSchema;
 					}
 				})
 			})
 		)
-		.min(1, 'You need at least one question')
-		.max(50, "You can't have more than 32 questions")
+		.min(1, 'validation.q_min')
+		.max(50, 'validation.q_max')
 });

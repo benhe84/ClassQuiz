@@ -17,7 +17,8 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import ValidationError, BaseModel
 
-from classquiz.auth import get_current_user
+from classquiz.auth import get_current_user, get_current_user_optional
+from classquiz.db import database
 from classquiz.config import redis, settings, storage, meilisearch
 from classquiz.db.models import Quiz, User, PlayGame, GameInLobby, QuizQuestion, QuizQuestionType
 from classquiz.helpers.box_controller import generate_code
@@ -30,7 +31,7 @@ router = APIRouter()
 
 
 @router.get("/get/{quiz_id}")
-async def get_quiz_from_id(quiz_id: str, user: User | None = Depends(get_current_user)):
+async def get_quiz_from_id(quiz_id: str, user: User | None = Depends(get_current_user_optional)):
     try:
         quiz_id = uuid.UUID(quiz_id)
     except ValueError:
@@ -64,9 +65,10 @@ class PublicQuizResponse(Quiz.get_pydantic(exclude={"questions"})):
 
 
 @router.get("/get/public/{quiz_id}")
-async def get_public_quiz(quiz_id: uuid.UUID):
+async def get_public_quiz(quiz_id: uuid.UUID, user: User | None = Depends(get_current_user_optional)):
     quiz = await Quiz.objects.select_related("user_id").get_or_none(id=quiz_id)
-    if quiz is None:
+    # private quizzes are only visible to their owner
+    if quiz is None or (not quiz.public and (user is None or quiz.user_id.id != user.id)):
         return JSONResponse(status_code=404, content={"detail": "quiz not found"})
     else:
         quiz.views += 1
@@ -179,6 +181,40 @@ async def get_quiz_list(user: User = Depends(get_current_user), page_size: int |
         )
     except ormar.exceptions.QueryDefinitionError:
         raise HTTPException(status_code=400, detail="Invalid page(size). page(size) have to be greater than 0.")
+
+
+class QuizOverviewItem(BaseModel):
+    id: uuid.UUID
+    title: str
+    description: str | None
+    public: bool
+    cover_image: str | None
+    created_at: datetime
+    updated_at: datetime
+    question_count: int
+    last_played: datetime | None
+    plays: int
+    views: int
+    likes: int
+    dislikes: int
+
+
+@router.get("/overview")
+async def get_quiz_overview(user: User = Depends(get_current_user)) -> list[QuizOverviewItem]:
+    """All quizzes of the user without their questions, so that even large collections load quickly."""
+    rows = await database.fetch_all(
+        """
+        SELECT q.id, q.title, q.description, q.public, q.cover_image, q.created_at, q.updated_at,
+               json_array_length(q.questions) AS question_count, r.last_played,
+               q.plays, q.views, q.likes, q.dislikes
+        FROM quiz q
+        LEFT JOIN (SELECT quiz, max(timestamp) AS last_played FROM game_results GROUP BY quiz) r ON r.quiz = q.id
+        WHERE q.user_id = :user_id
+        ORDER BY q.updated_at DESC
+        """,
+        {"user_id": user.id.hex},
+    )
+    return [QuizOverviewItem(**dict(row._mapping)) for row in rows]
 
 
 @router.post("/import/{quiz_id}")

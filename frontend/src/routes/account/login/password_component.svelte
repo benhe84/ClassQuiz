@@ -35,12 +35,14 @@ SPDX-License-Identifier: MPL-2.0
 		} else if (res.status === 202) {
 			step += 1;
 			selected_method = null;
+		} else if (res.status === 429) {
+			alert($t('design.too_many'));
 		} else if (res.status === 401) {
 			let data;
 			try {
 				data = await res.json();
 			} catch {
-				alert("This shouldn't happen");
+				alert($t('words.error'));
 				window.location.reload();
 			}
 			if (data.detail === 'wrong credentials') {
@@ -49,7 +51,7 @@ SPDX-License-Identifier: MPL-2.0
 					body: 'Please try again. Your email and or password were incorrect.',
 					title: 'Wrong Credentials'
 				});*/
-				alert('Wrong credentials');
+				alert($t('design.login_wrong'));
 			}
 		}
 	};

@@ -11,6 +11,7 @@ SPDX-License-Identifier: MPL-2.0
 	import Spinner from '$lib/Spinner.svelte';
 	import Controls from '$lib/play/admin/controls.svelte';
 	import Question from '$lib/play/admin/question.svelte';
+	import { fit } from '$lib/fit';
 	import { SocketGameControls } from '$lib/play/admin/socket_game_controls.ts';
 	import type { IGameState } from '$lib/play/admin/game_state.ts';
 
@@ -83,11 +84,9 @@ SPDX-License-Identifier: MPL-2.0
 	const socket_game_controls: SocketGameControls = new SocketGameControls(socket);
 </script>
 
-{#if game_state.control_visible}
-	<Controls {socket_game_controls} {game_token} bind:game_state />
-{/if}
+<Controls {socket_game_controls} {game_token} bind:game_state />
 
-<div class="flex w-full flex-1 flex-col px-6 py-6 lg:px-10">
+<div class="flex min-h-0 w-full flex-1 flex-col px-6 py-6 lg:px-10">
 	{#if game_state.selected_question === -1}
 		<div class="m-auto flex max-w-5xl flex-col items-center gap-6 text-center">
 			{#if game_state.quiz_data.cover_image}
@@ -114,8 +113,6 @@ SPDX-License-Identifier: MPL-2.0
 				quiz_data={game_state.quiz_data}
 				selected_question={game_state.selected_question}
 				timer_res={game_state.timer_res}
-				answer_count={game_state.answer_count}
-				player_count={game_state.players.length}
 			/>
 		{/if}
 	{/if}
@@ -129,8 +126,13 @@ SPDX-License-Identifier: MPL-2.0
 			{#await import('$lib/play/admin/voting_results.svelte')}
 				<Spinner />
 			{:then c}
-				<div class="m-auto flex w-full max-w-6xl flex-col gap-10">
-					<h1 class="text-center text-4xl font-bold">{@html active_question.question}</h1>
+				<div
+					use:fit
+					class="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col justify-center-safe gap-8 overflow-y-auto"
+				>
+					<h1 class="text-[length:calc(var(--fit)*2.5rem)] font-bold [overflow-wrap:anywhere]">
+						{@html active_question.question}
+					</h1>
 					<c.default data={game_state.question_results} question={active_question} />
 				</div>
 			{/await}

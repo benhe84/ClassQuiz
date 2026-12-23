@@ -36,6 +36,10 @@ SPDX-License-Identifier: MPL-2.0
 		if (res.status === 200) {
 			window.location.reload();
 			done = true;
+		} else if (res.status === 429) {
+			alert($t('design.too_many'));
+		} else if (res.status === 401) {
+			alert($t('design.backup_wrong'));
 		} else {
 			step += 1;
 			selected_method = null;

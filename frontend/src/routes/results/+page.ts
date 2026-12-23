@@ -5,7 +5,7 @@
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ fetch }) => {
-	const res = await fetch('/api/v1/results/list?include_quiz=true');
+	const res = await fetch('/api/v1/results/overview');
 	let json;
 	if (res.ok) {
 		json = await res.json();

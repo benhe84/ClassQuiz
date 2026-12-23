@@ -3,13 +3,19 @@
 # SPDX-License-Identifier: MPL-2.0
 
 
+import json
+import urllib.parse
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from classquiz.auth import get_current_user
-from classquiz.db.models import User, GameResults
+from classquiz.db import database
+from classquiz.db.models import User, GameResults, QuizQuestionType
+from classquiz.helpers import generate_spreadsheet
 
 router = APIRouter()
 
@@ -24,6 +30,46 @@ async def list_game_results(
         .all(user=user.id)
     )
     return results
+
+
+class ResultOverviewItem(BaseModel):
+    id: UUID
+    title: str
+    timestamp: datetime
+    player_count: int
+    note: str | None
+    percent_right: int | None
+
+
+def get_percent_right(questions: list[dict], answers: list[list[dict]]) -> int | None:
+    """Share of right answers. Votings and slides have no right answer, so they don't count."""
+    without_solution = (QuizQuestionType.VOTING.value, QuizQuestionType.SLIDE.value)
+    rated = [
+        answer["right"]
+        for question, given in zip(questions, answers)
+        if question.get("type") not in without_solution
+        for answer in given
+    ]
+    return round(sum(rated) / len(rated) * 100) if rated else None
+
+
+@router.get("/overview")
+async def get_results_overview(user: User = Depends(get_current_user)) -> list[ResultOverviewItem]:
+    """All results without the single answers, so that the list stays small."""
+    rows = await database.fetch_all(
+        """
+        SELECT id, title, timestamp, player_count, note, answers, questions
+        FROM game_results WHERE "user" = :user_id ORDER BY timestamp DESC
+        """,
+        {"user_id": user.id.hex},
+    )
+    return [
+        ResultOverviewItem(
+            **{key: row[key] for key in ("id", "title", "timestamp", "player_count", "note")},
+            percent_right=get_percent_right(json.loads(row["questions"]), json.loads(row["answers"])),
+        )
+        for row in rows
+    ]
 
 
 @router.get("/list/{quiz_id}")
@@ -57,28 +103,20 @@ async def set_note(id: UUID, data: _SetNoteInput, user: User = Depends(get_curre
     return await res.update()
 
 
-# skipcq: PYL-W0105
-"""
 @router.get("/export/{result_id}", response_class=StreamingResponse)
 async def export_result(result_id: UUID, user: User = Depends(get_current_user)):
     res = await GameResults.objects.get_or_none(user=user.id, id=result_id)
     if res is None:
         raise HTTPException(status_code=404, detail="Game Result not found")
-    quiz = Quiz(title=res.title, questions=res.questions)
     spreadsheet = await generate_spreadsheet(
-        quiz=quiz, quiz_results=data, player_fields=player_fields, player_scores=score_data
+        quiz=res,
+        quiz_results={str(i): answers for i, answers in enumerate(res.answers)},
+        player_fields=res.custom_field_data or {},
+        player_scores=res.player_scores or {},
     )
-
-    def iter_file():
-        yield from spreadsheet
-
+    filename = urllib.parse.quote(f"ClassQuiz-{res.title}-{res.timestamp.strftime('%Y-%m-%d')}.xlsx")
     return StreamingResponse(
-        iter_file(),
-        media_type="application/vnd.ms-excel",
-        headers={
-            "Content-Disposition": f"attachment;filename=ClassQuiz-{urllib.parse.quote(quiz.title)}-{datetime.strftime('%m-%d-%Y')}.xlsx"
-            # noqa: E501
-        },
+        spreadsheet,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"},
     )
-
-"""
