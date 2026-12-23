@@ -43,39 +43,27 @@ SPDX-License-Identifier: MPL-2.0
 	const has_custom_field = Object.keys(custom_field).length !== 0;
 </script>
 
-<div class="w-full">
-	<div class="overflow-hidden rounded-xl border border-base">
-		<table class="w-full text-left">
-			<thead>
-				<tr class="border-b border-base bg-surface-2">
-					<th class="p-3 text-xs font-semibold uppercase tracking-wider text-muted">
-						{$t('result_page.player_name')}
-					</th>
-					<th class="p-3 text-xs font-semibold uppercase tracking-wider text-muted">
-						{$t('result_page.player_correct_questions')}
-					</th>
-					<th class="p-3 text-xs font-semibold uppercase tracking-wider text-muted">
-						{$t('result_page.player_score')}
-					</th>
-					{#if has_custom_field}
-						<th class="p-3 text-xs font-semibold uppercase tracking-wider text-muted">
-							{$t('result_page.custom_field')}
-						</th>
-					{/if}
+<div class="table-wrap">
+	<table class="table">
+		<thead>
+			<tr>
+				<th class="w-12"></th>
+				<th>{$t('result_page.player_name')}</th>
+				<th class="text-right">{$t('result_page.player_correct_questions')}</th>
+				<th class="text-right">{$t('result_page.player_score')}</th>
+				{#if has_custom_field}<th>{$t('result_page.custom_field')}</th>{/if}
+			</tr>
+		</thead>
+		<tbody>
+			{#each usernames as uname, i}
+				<tr>
+					<td class="text-muted font-bold tabular-nums">{i + 1}</td>
+					<td class="font-semibold">{uname}</td>
+					<td class="text-right tabular-nums">{correctCounts[uname] ?? 0} / {answers.length}</td>
+					<td class="text-right font-bold tabular-nums">{scores[uname]}</td>
+					{#if has_custom_field}<td>{custom_field[uname] ?? ''}</td>{/if}
 				</tr>
-			</thead>
-			<tbody>
-				{#each usernames as uname, i}
-					<tr class="border-b border-base transition hover:bg-surface-2 last:border-b-0">
-						<td class="p-3 font-medium text-base">{uname}</td>
-						<td class="p-3 text-sm text-secondary">{correctCounts[uname] ?? 0}</td>
-						<td class="p-3 text-sm font-bold text-primary">{scores[uname]}</td>
-						{#if has_custom_field}
-							<td class="p-3 text-sm text-secondary">{custom_field[uname] ?? ''}</td>
-						{/if}
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
+			{/each}
+		</tbody>
+	</table>
 </div>

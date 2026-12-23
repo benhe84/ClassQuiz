@@ -30,21 +30,15 @@ SPDX-License-Identifier: MPL-2.0
 	<a
 		{href}
 		{target}
-		{disabled}
-		class="btn-secondary w-full px-4 py-2 leading-5 rounded-sm text-center flex justify-center"
-		class:cursor-not-allowed={disabled}
+		aria-disabled={disabled}
+		class="btn btn-soft w-full"
 		class:pointer-events-none={disabled}
-		onclick={onclick}
+		{onclick}
 	>
 		{@render children?.()}
 	</a>
 {:else}
-	<button
-		{disabled}
-		{type}
-		class="btn-secondary w-full px-4 py-2 leading-5 rounded-sm text-center flex justify-center"
-		onclick={onclick}
-	>
+	<button {disabled} {type} class="btn btn-soft w-full" {onclick}>
 		{@render children?.()}
 	</button>
 {/if}

@@ -18,15 +18,16 @@ SPDX-License-Identifier: MPL-2.0
 	let { code }: Props = $props();
 </script>
 
-<div class="flex flex-row gap-2 mx-auto">
+<div class="flex items-end justify-center gap-2">
 	{#each code as c}
-		<div class="flex flex-col">
-			<p class="text-center">{c}</p>
+		<div class="flex flex-col items-center gap-1">
 			<span
-				style="background-color: {color_map[
-					c.toLowerCase()
-				]}; width: 2rem; height: {c.toLowerCase() == c ? '2' : '4'}rem"
+				class="border-field w-9 rounded-lg border"
+				style="background-color: {color_map[c.toLowerCase()]}; height: {c.toLowerCase() == c
+					? '2.25'
+					: '4.5'}rem"
 			></span>
+			<span class="font-bold">{c}</span>
 		</div>
 	{/each}
 </div>

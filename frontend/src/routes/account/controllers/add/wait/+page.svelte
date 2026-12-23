@@ -5,10 +5,13 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
+	import { getLocalization } from '$lib/i18n';
 	import type { PageData } from './$types';
 	import CodeDisplay from '$lib/components/controller/code.svelte';
 	import Spinner from '$lib/Spinner.svelte';
 	import { onMount } from 'svelte';
+
+	const { t } = getLocalization();
 
 	interface Props {
 		data: PageData;
@@ -40,20 +43,14 @@ SPDX-License-Identifier: MPL-2.0
 	});
 </script>
 
-<div class="w-full h-full flex">
-	<div class="m-auto flex flex-col">
-		<div class="block">
-			<CodeDisplay code={data.code} />
-		</div>
-		{#if controller_seen}
-			<div class="mt-10">
-				<p class="text-center">Controller set up successfully!</p>
-			</div>
-		{:else}
-			<div class="mt-10 flex-col flex gap-2 justify-center">
-				<p>Checking if controller has been connected in {5 - check_tick} seconds.</p>
-				<Spinner my_20={false} />
-			</div>
-		{/if}
-	</div>
+<div class="page page-narrow empty my-auto">
+	{#if controller_seen}
+		<h1 class="page-title">{$t('design.ctrl_ok')}</h1>
+		<a href="/account/controllers" class="btn btn-primary btn-lg">{$t('words.finish')}</a>
+	{:else}
+		<h1 class="page-title">{$t('design.ctrl_code')}</h1>
+		<CodeDisplay code={data.code} />
+		<Spinner my_20={false} />
+		<p>{$t('design.ctrl_wait')}</p>
+	{/if}
 </div>

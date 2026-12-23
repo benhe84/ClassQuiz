@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getLocalization } from '$lib/i18n';
 	import { navbarVisible } from '$lib/stores.svelte.ts';
+	import Spinner from '$lib/Spinner.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 
@@ -87,69 +88,42 @@
 	<title>ClassQuiz - Import</title>
 </svelte:head>
 
-<div class="flex items-center justify-center p-6">
-	<div class="w-full max-w-5xl">
+<div class="page page-narrow flex flex-col gap-7">
+	<h1 class="page-title">{$t('words.import')}</h1>
 
-		<h1 class="text-3xl font-semibold text-center mb-8">
-			{$t('words.import')}
-		</h1>
-
-		<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-			<!-- KAHOOT IMPORT -->
-			<div class="card p-6 flex flex-col gap-4">
-				<h2 class="text-xl font-semibold text-center">
-					{$t('import_page.a_kahoot_quiz')}
-				</h2>
-
-				<div class="flex flex-col gap-2">
-					<input
-						bind:value={url_input}
-						type="url"
-						class="input"
-						placeholder="https://create.kahoot.it/..."
-					/>
-
-					<p class="text-sm text-slate-400">
-						{$t('import_page.url_should_look_like_this')}
-					</p>
-				</div>
-
-				<button
-					class="btn btn-primary mt-auto"
-					disabled={!url_valid || is_loading}
-					onclick={submit}
-				>
-					{is_loading ? '...' : $t('words.submit')}
-				</button>
-			</div>
-
-			<!-- FILE IMPORT -->
-			<div class="card p-6 flex flex-col gap-4">
-				<h2 class="text-xl font-semibold text-center">
-					{$t('import_page.classquiz_quiz')}
-				</h2>
-
-				<input
-					type="file"
-					accept=".cqa,.xlsx"
-					bind:files={file_input}
-					class="input"
-				/>
-
-				<p class="text-sm text-slate-400">
-					{$t('import_page.side_import_kahoot')}
-				</p>
-
-				<button
-					class="btn btn-primary mt-auto"
-					disabled={!file_input?.length || is_loading}
-					onclick={file_submit}
-				>
-					{is_loading ? '...' : $t('words.submit')}
-				</button>
-			</div>
-
+	<form class="card flex flex-col gap-4 sm:p-7" onsubmit={submit}>
+		<h2 class="section-title">{$t('import_page.a_kahoot_quiz')}</h2>
+		<div>
+			<label class="label" for="kahoot_url">{$t('words.url')}</label>
+			<input
+				id="kahoot_url"
+				bind:value={url_input}
+				type="url"
+				class="input"
+				placeholder="https://create.kahoot.it/details/..."
+			/>
+			<p class="text-secondary mt-1.5">{$t('import_page.url_should_look_like_this')}</p>
 		</div>
-	</div>
+		<button type="submit" class="btn btn-primary self-start" disabled={!url_valid || is_loading}>
+			{$t('words.import')}
+		</button>
+	</form>
+
+	<form class="card flex flex-col gap-4 sm:p-7" onsubmit={file_submit}>
+		<h2 class="section-title">{$t('import_page.classquiz_quiz')}</h2>
+		<div>
+			<label class="label" for="import_file">.cqa / .xlsx</label>
+			<input
+				id="import_file"
+				type="file"
+				accept=".cqa,.xlsx"
+				bind:files={file_input}
+				class="input file:mr-4 file:rounded-lg file:border-0 file:bg-[var(--surface-2)] file:px-3 file:py-1.5 file:font-bold file:text-[var(--link)]"
+			/>
+		</div>
+		<button type="submit" class="btn btn-primary self-start" disabled={!file_input?.length || is_loading}>
+			{$t('words.import')}
+		</button>
+	</form>
+	{#if is_loading}<Spinner my_20={false} />{/if}
 </div>

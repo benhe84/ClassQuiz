@@ -17,22 +17,10 @@ SPDX-License-Identifier: MPL-2.0
 <svelte:head>
 	<title>{$t('words.error')} - {status}</title>
 </svelte:head>
-<h1 class="text-6xl text-center">{status}</h1>
-
-{#if status === 404}
-	<p class="text-center">
-		{$t('error_page.404_text')}
+<div class="page page-narrow empty my-auto">
+	<h1 class="font-display text-primary text-8xl font-extrabold">{status}</h1>
+	<p class="max-w-md text-xl">
+		{status === 404 ? $t('error_page.404_text') : $t('error_page.unknown_error_text')}
 	</p>
-{:else}
-	<p class="text-center">
-		{$t('error_page.unknown_error_text')}
-	</p>
-{/if}
-
-<div class="flex justify-center mt-8">
-	<img
-		class="rounded-lg"
-		src="https://http.cat/{status}"
-		alt="Cat representing the {status}-http error code"
-	/>
+	<a href="/" class="btn btn-primary btn-lg">{$t('design.to_start')}</a>
 </div>

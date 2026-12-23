@@ -51,111 +51,90 @@ SPDX-License-Identifier: MPL-2.0
 	};
 </script>
 
-<div
-	class="fixed top-0 left-0 flex items-center justify-center w-screen h-screen z-50"
-	style="background-color: rgba(0,0,0,0.7);"
-	transition:fade|global={{ duration: 150 }}
-	onclick={on_parent_click}
->
-	<div class="rounded-2xl shadow-2xl p-6 w-full max-w-xl flex flex-col gap-5" style="background-color:#1E293B; color:#F8FAFC;">
-
-		<!-- Header -->
-		<div class="flex items-center justify-between">
-			<h2 class="text-xl font-bold" style="color:#6366F1;">{$t('start_game.start_game')}</h2>
-			<button onclick={() => { quiz_id = null; }} class="rounded-lg p-1.5 transition hover:bg-white/10" style="color:#CBD5E1;">
-				<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="modal-backdrop" transition:fade|global={{ duration: 150 }} onclick={on_parent_click}>
+	<div class="modal flex max-w-2xl flex-col gap-6 sm:p-7" role="dialog" aria-modal="true">
+		<div class="flex items-center justify-between gap-4">
+			<h2 class="text-2xl font-bold">{$t('start_game.start_game')}</h2>
+			<button type="button" onclick={() => (quiz_id = null)} class="icon-btn -mr-2" aria-label={$t('words.close')}>
+				<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12" /></svg>
 			</button>
 		</div>
 
-		<!-- Spielmodus -->
-		<div>
-			<p class="text-xs font-semibold uppercase tracking-widest mb-3" style="color:#CBD5E1;">Spielmodus</p>
-			<div class="grid grid-cols-2 gap-3">
-				<button
-					type="button"
-					onclick={() => { selected_game_mode = 'kahoot'; }}
-					class="rounded-xl p-4 text-left transition border"
-					style="background-color:{selected_game_mode === 'kahoot' ? '#6366F1' : '#0F172A'}; border-color:{selected_game_mode === 'kahoot' ? '#6366F1' : '#6366F133'}; color:#F8FAFC;"
-				>
-					<p class="font-semibold mb-1">{$t('words.normal')}</p>
-					<p class="text-xs" style="color:{selected_game_mode === 'kahoot' ? '#E0E7FF' : '#CBD5E1'};">{$t('start_game.normal_mode_description')}</p>
-				</button>
-				<button
-					type="button"
-					onclick={() => { selected_game_mode = 'normal'; }}
-					class="rounded-xl p-4 text-left transition border"
-					style="background-color:{selected_game_mode === 'normal' ? '#6366F1' : '#0F172A'}; border-color:{selected_game_mode === 'normal' ? '#6366F1' : '#6366F133'}; color:#F8FAFC;"
-				>
-					<p class="font-semibold mb-1">{$t('start_game.old_school_mode')}</p>
-					<p class="text-xs" style="color:{selected_game_mode === 'normal' ? '#E0E7FF' : '#CBD5E1'};">{$t('start_game.old_school_mode_description')}</p>
-				</button>
-			</div>
+		<div class="grid gap-3 sm:grid-cols-2">
+			<button
+				type="button"
+				aria-pressed={selected_game_mode === 'kahoot'}
+				onclick={() => (selected_game_mode = 'kahoot')}
+				class="flex flex-col items-start rounded-2xl border-2 p-4 text-left transition {selected_game_mode === 'kahoot'
+					? 'bg-primary-soft border-[var(--link)]'
+					: 'border-base hover:bg-surface-2'}"
+			>
+				<span class="block text-lg font-bold">{$t('words.normal')}</span>
+				<span class="text-secondary mt-1 block text-[0.9375rem]">{$t('start_game.normal_mode_description')}</span>
+			</button>
+			<button
+				type="button"
+				aria-pressed={selected_game_mode === 'normal'}
+				onclick={() => (selected_game_mode = 'normal')}
+				class="flex flex-col items-start rounded-2xl border-2 p-4 text-left transition {selected_game_mode === 'normal'
+					? 'bg-primary-soft border-[var(--link)]'
+					: 'border-base hover:bg-surface-2'}"
+			>
+				<span class="block text-lg font-bold">{$t('start_game.old_school_mode')}</span>
+				<span class="text-secondary mt-1 block text-[0.9375rem]">{$t('start_game.old_school_mode_description')}</span>
+			</button>
 		</div>
 
-		<!-- Benutzerdefiniertes Feld -->
 		<div>
-			<label class="text-xs font-semibold uppercase tracking-widest block mb-2" style="color:#CBD5E1;">
-				{$t('result_page.custom_field')}
-			</label>
-			<input
-				bind:value={custom_field}
-				class="w-full rounded-lg p-2.5 outline-none text-sm"
-				style="background-color:#0F172A; color:#F8FAFC; border:1px solid #6366F133;"
-				placeholder="Telefonnummer oder E-Mail"
-			/>
+			<label class="label" for="custom_field">{$t('design.optional_field')}</label>
+			<input id="custom_field" bind:value={custom_field} class="input" aria-describedby="custom_hint" />
+			<p id="custom_hint" class="text-secondary mt-1.5 text-[0.9375rem]">
+				{$t('design.optional_hint')}
+			</p>
 		</div>
 
-		<!-- Optionen -->
-		<div class="flex flex-col gap-3">
-			<p class="text-xs font-semibold uppercase tracking-widest" style="color:#CBD5E1;">Optionen</p>
-
-			<!-- Antworten zufällig -->
-			<label class="flex items-center gap-3 cursor-pointer">
-				<div class="relative w-11 h-6 rounded-full transition" style="background-color:{randomized_answers ? '#6366F1' : '#0F172A'}; border:1px solid #6366F133;">
-					<input type="checkbox" bind:checked={randomized_answers} class="sr-only"/>
-					<div class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all" style="left:{randomized_answers ? '1.25rem' : '0.125rem'};"></div>
-				</div>
-				<span class="text-sm" style="color:#CBD5E1;">Antworten zufällig anordnen</span>
+		<div class="flex flex-col gap-1">
+			<label class="flex min-h-11 cursor-pointer items-center justify-between gap-4">
+				<span>{$t('design.random_answers')}</span>
+				<span class="switch" class:switch-on={randomized_answers}
+					><input type="checkbox" bind:checked={randomized_answers} class="sr-only" /></span
+				>
 			</label>
-
-			<!-- ClassQuizControllers -->
-			<label class="flex items-center gap-3 cursor-pointer">
-				<div class="relative w-11 h-6 rounded-full transition" style="background-color:{cqcs_enabled ? '#6366F1' : '#0F172A'}; border:1px solid #6366F133;">
-					<input type="checkbox" bind:checked={cqcs_enabled} class="sr-only"/>
-					<div class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all" style="left:{cqcs_enabled ? '1.25rem' : '0.125rem'};"></div>
-				</div>
-				<span class="text-sm" style="color:#CBD5E1;">
-					<a href="/controller" target="_blank" use:tippy={{ content: 'Kleine Hardware-Geräte zum Spielen von ClassQuiz.' }} class="underline decoration-dashed cursor-help" style="color:#6366F1;">ClassQuiz-Controller</a>
-					{cqcs_enabled ? 'aktiviert' : 'deaktiviert'}
-				</span>
+			<label class="flex min-h-11 cursor-pointer items-center justify-between gap-4">
+				<span><a
+						href="/controller"
+						target="_blank"
+						class="link"
+						use:tippy={{ content: 'Kleine Hardware-Geräte zum Spielen von ClassQuiz.' }}
+						>ClassQuiz-Controller</a
+					></span>
+				<span class="switch" class:switch-on={cqcs_enabled}
+					><input type="checkbox" bind:checked={cqcs_enabled} class="sr-only" /></span
+				>
 			</label>
-
-			<!-- Captcha -->
 			{#if captcha_enabled}
-				<label class="flex items-center gap-3 cursor-pointer">
-					<div class="relative w-11 h-6 rounded-full transition" style="background-color:{captcha_selected ? '#6366F1' : '#0F172A'}; border:1px solid #6366F133;">
-						<input type="checkbox" bind:checked={captcha_selected} class="sr-only"/>
-						<div class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all" style="left:{captcha_selected ? '1.25rem' : '0.125rem'};"></div>
-					</div>
-					<span class="text-sm" style="color:#CBD5E1;">Captcha {captcha_selected ? 'aktiviert' : 'deaktiviert'}</span>
-				</label>
+			<label class="flex min-h-11 cursor-pointer items-center justify-between gap-4">
+				<span>Captcha</span>
+				<span class="switch" class:switch-on={captcha_selected}
+					><input type="checkbox" bind:checked={captcha_selected} class="sr-only" /></span
+				>
+			</label>
 				{#if captcha_selected}
-					<p class="text-xs rounded-lg p-3" style="background-color:#0F172A; color:#CBD5E1;" in:fade|global>{$t('start_game.captcha_message')}</p>
+					<p class="text-secondary text-[0.9375rem]" in:fade|global>
+						{$t('start_game.captcha_message')}
+					</p>
 				{/if}
 			{/if}
 		</div>
 
-		<!-- Starten-Button -->
 		<button
-			onclick={() => { start_game(quiz_id); }}
-			class="w-full py-3 rounded-xl font-bold text-lg transition mt-2"
-			style="background-color:#22C55E; color:#F8FAFC;"
+			type="button"
+			disabled={loading}
+			onclick={() => start_game(quiz_id)}
+			class="btn btn-primary btn-lg w-full"
 		>
-			{#if loading}
-				<Spinner my_20={false} />
-			{:else}
-				{$t('start_game.start_game')}
-			{/if}
+			{#if loading}<Spinner my_20={false} />{:else}{$t('start_game.start_game')}{/if}
 		</button>
 	</div>
 </div>

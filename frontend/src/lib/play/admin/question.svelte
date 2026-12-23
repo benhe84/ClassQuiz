@@ -6,9 +6,9 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import { QuizQuestionType } from '$lib/quiz_types';
 	import type { QuizData } from '$lib/quiz_types';
-	import CircularTimer from '$lib/play/circular_progress.svelte';
-	import { kahoot_icons } from '$lib/play/kahoot_mode_assets/kahoot_icons.js';
 	import MediaComponent from '$lib/editor/MediaComponent.svelte';
+	import AnswerShape from '$lib/components/AnswerShape.svelte';
+	import { answer_style } from '$lib/answer_style';
 	import { getLocalization } from '$lib/i18n';
 
 	interface Props {
@@ -16,124 +16,101 @@ SPDX-License-Identifier: MPL-2.0
 		selected_question: number;
 		timer_res: string;
 		answer_count: number;
-		default_colors: string[];
+		player_count: number;
 	}
 
-	let { quiz_data, selected_question, timer_res = $bindable(), answer_count, default_colors }: Props = $props();
+	let { quiz_data, selected_question, timer_res, answer_count, player_count }: Props = $props();
 
 	const { t } = getLocalization();
 
-	// nur Tokens verwenden (keine Hex-Farben mehr)
-	default_colors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)'];
-
-	let circular_progress = $derived.by(() => {
-		try {
-			return (
-				1 -
-				(100 / parseInt(quiz_data.questions[selected_question].time)) *
-					parseInt(timer_res) /
-					100
-			);
-		} catch {
-			return 0;
-		}
-	});
-
-	const get_color = (answer: any, i: number): string =>
-		answer.color ?? default_colors[i % 4];
+	let question = $derived(quiz_data.questions[selected_question]);
+	let time_up = $derived(timer_res === '0');
+	let has_tiles = $derived(
+		[QuizQuestionType.ABCD, QuizQuestionType.VOTING, QuizQuestionType.CHECK].includes(question.type)
+	);
+	let has_solution = $derived(
+		[QuizQuestionType.ABCD, QuizQuestionType.CHECK].includes(question.type)
+	);
 </script>
 
-<div class="flex flex-col w-full px-6 pt-4 pb-2 bg-base text-base">
-	<!-- Frage -->
-	<h1 class="text-4xl font-bold text-center text-base leading-tight mb-4">
-		{@html quiz_data.questions[selected_question].question}
-	</h1>
-
-	<!-- Timer + Antwortcount -->
-	<div class="grid grid-cols-3 items-center mb-4">
-		<div></div>
-
-		<div class="flex justify-center">
-			<CircularTimer text={timer_res} progress={circular_progress} color="var(--primary)" />
+<div class="flex flex-1 flex-col gap-6">
+	<div class="flex flex-1 items-center gap-6 lg:gap-10">
+		<div class="w-24 shrink-0 text-center lg:w-36">
+			<p class="font-display text-6xl leading-none font-extrabold tabular-nums lg:text-8xl">{timer_res}</p>
+			<p class="text-secondary mt-1 text-lg lg:text-xl">{$t('design.seconds')}</p>
 		</div>
-
-		<div class="flex justify-end">
-			<div class="rounded-xl border border-base bg-surface px-4 py-2 text-center">
-				<p class="text-2xl font-bold text-base">{answer_count}</p>
-				<p class="text-xs text-muted">
-					{$t('admin_page.answers_submitted', { answer_count: '' })
-						.replace(answer_count, '')
-						.trim()}
-				</p>
-			</div>
+		<div class="flex min-w-0 flex-1 flex-col items-center gap-6">
+			<h1 class="text-center text-4xl font-bold [overflow-wrap:anywhere] lg:text-6xl">
+				{@html question.question}
+			</h1>
+			{#if question.image}
+				<MediaComponent
+					src={question.image}
+					muted={false}
+					css_classes="max-h-[34vh] rounded-2xl object-contain"
+				/>
+			{/if}
+		</div>
+		<div class="w-24 shrink-0 text-center lg:w-36">
+			<p class="font-display text-6xl leading-none font-extrabold tabular-nums lg:text-8xl">
+				{answer_count}
+			</p>
+			<p class="text-secondary mt-1 text-lg lg:text-xl">
+				{$t('design.of_done', { total: player_count })}
+			</p>
 		</div>
 	</div>
-</div>
 
-<!-- Bild -->
-{#if quiz_data.questions[selected_question].image !== null}
-	<div class="flex w-full justify-center mb-4">
-		<MediaComponent
-			src={quiz_data.questions[selected_question].image}
-			muted={false}
-			css_classes="max-h-[20vh] object-contain rounded-xl"
-		/>
-	</div>
-{/if}
-
-<!-- ABCD / VOTING / CHECK -->
-{#if quiz_data.questions[selected_question].type === QuizQuestionType.ABCD
-	|| quiz_data.questions[selected_question].type === QuizQuestionType.VOTING
-	|| quiz_data.questions[selected_question].type === QuizQuestionType.CHECK}
-
-	<div class="grid grid-cols-2 gap-3 w-full px-6 pb-6">
-		{#each quiz_data.questions[selected_question].answers as answer, i}
-			{@const color = get_color(answer, i)}
-			{@const fg = 'var(--text-primary)'}
-
-			<div
-				class="rounded-2xl flex items-center gap-3 px-4 py-4 shadow-lg border border-base transition"
-				style="background-color: {color}; color: {fg};
-					opacity: {!answer.right
-						&& timer_res === '0'
-						&& quiz_data.questions[selected_question].type === QuizQuestionType.ABCD
-						? '0.35'
-						: '1'}"
-			>
-				<img class="w-10 inline-block pl-2" alt="icon" src={kahoot_icons[i]} />
-
-				<span class="text-xl font-semibold flex-1 text-center">
-					{answer.answer}
-				</span>
-
-				{#if answer.right
-					&& timer_res === '0'
-					&& quiz_data.questions[selected_question].type === QuizQuestionType.ABCD}
-					<span class="text-2xl shrink-0">✓</span>
-				{/if}
-			</div>
-		{/each}
-	</div>
-
-<!-- TEXT -->
-{:else if quiz_data.questions[selected_question].type === QuizQuestionType.TEXT}
-	{#if timer_res === '0'}
-		<div class="grid grid-cols-2 gap-3 w-full px-6 pb-6">
-			{#each quiz_data.questions[selected_question].answers as answer}
-				<div class="rounded-2xl flex items-center justify-center px-4 py-4 bg-primary text-white shadow-lg">
-					<span class="text-xl font-semibold text-center">
+	{#if has_tiles}
+		<div class="grid grid-cols-2 gap-4">
+			{#each question.answers as answer, i}
+				<div
+					class="flex min-h-[15vh] items-center gap-5 rounded-3xl px-6 py-4 transition-opacity lg:px-8"
+					style={answer_style(answer.color, i)}
+					class:col-span-2={i === question.answers.length - 1 && i % 2 === 0}
+					class:opacity-35={time_up && has_solution && !answer.right}
+				>
+					<AnswerShape index={i} class="h-10 w-10 lg:h-14 lg:w-14" />
+					<span class="min-w-0 flex-1 text-2xl font-bold [overflow-wrap:anywhere] lg:text-4xl">
 						{answer.answer}
 					</span>
+					{#if time_up && has_solution && answer.right}
+						<span class="text-2xl font-bold lg:text-3xl">✓ {$t('words.correct')}</span>
+					{/if}
 				</div>
 			{/each}
 		</div>
-	{:else}
-		<div class="flex justify-center pb-6">
-			<div class="rounded-2xl border border-base bg-surface px-6 py-4">
-				<p class="text-xl text-muted">
-					{$t('admin_page.enter_answer_into_field')}
+	{:else if time_up}
+		<div class="flex flex-wrap justify-center gap-4 pb-[6vh]">
+			{#if question.type === QuizQuestionType.RANGE}
+				<p class="solution">
+					{question.answers.min_correct === question.answers.max_correct
+						? question.answers.min_correct
+						: `${question.answers.min_correct} – ${question.answers.max_correct}`}
 				</p>
-			</div>
+			{:else if Array.isArray(question.answers)}
+				{#each question.answers as answer, i}
+					<p class="solution">
+						{#if question.type === QuizQuestionType.ORDER}{i + 1}.
+						{/if}{answer.answer}
+					</p>
+				{/each}
+			{/if}
 		</div>
+	{:else}
+		<p class="text-secondary pb-[8vh] text-center text-2xl lg:text-3xl">
+			{$t('admin_page.enter_answer_into_field')}
+		</p>
 	{/if}
-{/if}
+</div>
+
+<style>
+	.solution {
+		border-radius: 1.25rem;
+		background-color: #0f766e;
+		padding: 1.25rem 2rem;
+		color: #ffffff;
+		font-size: 2rem;
+		font-weight: 700;
+	}
+</style>

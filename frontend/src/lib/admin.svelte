@@ -15,18 +15,17 @@ SPDX-License-Identifier: MPL-2.0
 	import type { IGameState } from '$lib/play/admin/game_state.ts';
 
 	const { t } = getLocalization();
-	const default_colors = ['#6366F1', '#EC4899', '#F59E0B', '#10B981'];
 
 	let final_results_clicked = $state(false);
 	let timer_interval: NodeJS.Timeout;
 
 	interface Props {
 		game_token: string;
-		bg_color: string;
 		game_state: IGameState;
 	}
 
-	let { game_token, bg_color, game_state = $bindable() }: Props = $props();
+	let { game_token, game_state = $bindable() }: Props = $props();
+	let active_question = $derived(game_state.quiz_data.questions[game_state.selected_question]);
 
 	socket.on('get_question_results', () => {
 		console.log('get_question_results');
@@ -85,31 +84,30 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 {#if game_state.control_visible}
-	<Controls {bg_color} {socket_game_controls} {game_token} bind:game_state />
-{/if}
-{#if game_state.timer_res !== '0' && game_state.selected_question >= 0}
-	<div
-		class="fixed left-0 h-1 transition-all duration-1000 z-30"
-		class:top-12={game_state.control_visible}
-		class:top-0={!game_state.control_visible}
-		style="width: {(100 / parseInt(game_state.quiz_data.questions[game_state.selected_question].time)) * parseInt(game_state.timer_res)}vw"
-	></div>
+	<Controls {socket_game_controls} {game_token} bind:game_state />
 {/if}
 
-<div
-	class="w-full h-full"
-	class:pt-28={game_state.control_visible}
-	class:pt-12={!game_state.control_visible}
->
-	{#if game_state.timer_res !== undefined && !final_results_clicked && !game_state.question_results}
-		<!-- Question is shown -->
-		{#if game_state.quiz_data.questions[game_state.selected_question].type === QuizQuestionType.SLIDE}
+<div class="flex w-full flex-1 flex-col px-6 py-6 lg:px-10">
+	{#if game_state.selected_question === -1}
+		<div class="m-auto flex max-w-5xl flex-col items-center gap-6 text-center">
+			{#if game_state.quiz_data.cover_image}
+				<img
+					class="max-h-[35vh] w-auto rounded-3xl"
+					src="/api/v1/storage/download/{game_state.quiz_data.cover_image}"
+					alt=""
+				/>
+			{/if}
+			<h1 class="text-5xl font-extrabold lg:text-7xl">{@html game_state.quiz_data.title}</h1>
+			{#if game_state.quiz_data.description}
+				<p class="text-secondary text-2xl">{@html game_state.quiz_data.description}</p>
+			{/if}
+		</div>
+	{:else if game_state.timer_res !== undefined && !final_results_clicked && !game_state.question_results}
+		{#if active_question.type === QuizQuestionType.SLIDE}
 			{#await import('$lib/play/admin/slide.svelte')}
 				<Spinner my_20={false} />
 			{:then c}
-				<c.default
-					question={game_state.quiz_data.questions[game_state.selected_question]}
-				/>
+				<c.default question={active_question} />
 			{/await}
 		{:else}
 			<Question
@@ -117,26 +115,24 @@ SPDX-License-Identifier: MPL-2.0
 				selected_question={game_state.selected_question}
 				timer_res={game_state.timer_res}
 				answer_count={game_state.answer_count}
-				{default_colors}
+				player_count={game_state.players.length}
 			/>
 		{/if}
 	{/if}
-	<br />
-	{#if game_state.timer_res === '0' && JSON.stringify(game_state.final_results) === JSON.stringify( [null] ) && game_state.quiz_data.questions[game_state.selected_question].type !== QuizQuestionType.SLIDE && game_state.question_results !== null && game_state.quiz_data.questions[game_state.selected_question]?.hide_results !== true}
+
+	{#if game_state.timer_res === '0' && JSON.stringify(game_state.final_results) === JSON.stringify( [null] ) && active_question?.type !== QuizQuestionType.SLIDE && game_state.question_results !== null && active_question?.hide_results !== true}
 		{#if game_state.question_results === undefined}
 			{#if !final_results_clicked}
-				<div class="w-full flex justify-center">
-					<h1 class="text-3xl">{$t('admin_page.no_answers')}</h1>
-				</div>
+				<h1 class="m-auto text-5xl font-extrabold">{$t('admin_page.no_answers')}</h1>
 			{/if}
-		{:else if game_state.quiz_data.questions[game_state.selected_question].type === QuizQuestionType.VOTING}
+		{:else if active_question.type === QuizQuestionType.VOTING}
 			{#await import('$lib/play/admin/voting_results.svelte')}
 				<Spinner />
 			{:then c}
-				<c.default
-					data={game_state.question_results}
-					question={game_state.quiz_data.questions[game_state.selected_question]}
-				/>
+				<div class="m-auto flex w-full max-w-6xl flex-col gap-10">
+					<h1 class="text-center text-4xl font-bold">{@html active_question.question}</h1>
+					<c.default data={game_state.question_results} question={active_question} />
+				</div>
 			{/await}
 		{:else}
 			{#await import('$lib/play/admin/results.svelte')}
@@ -144,26 +140,10 @@ SPDX-License-Identifier: MPL-2.0
 			{:then c}
 				<c.default
 					bind:data={game_state.player_scores}
-					question={game_state.quiz_data.questions[game_state.selected_question]}
+					question={active_question}
 					new_data={game_state.question_results}
 				/>
 			{/await}
 		{/if}
-	{/if}
-	<br />
-	{#if game_state.selected_question === -1}
-		<div class="flex flex-col items-center justify-center w-screen h-full gap-6 px-8">
-			{#if game_state.quiz_data.cover_image}
-				<img
-					class="max-h-[25vh] w-auto rounded-2xl shadow-xl border border-white/10"
-					src="/api/v1/storage/download/{game_state.quiz_data.cover_image}"
-					alt="Quiz-Titelbild"
-				/>
-			{/if}
-			<h1 class="text-5xl font-bold text-center text-base leading-tight">{@html game_state.quiz_data.title}</h1>
-			{#if game_state.quiz_data.description}
-				<p class="text-2xl text-center text-muted">{@html game_state.quiz_data.description}</p>
-			{/if}
-		</div>
 	{/if}
 </div>

@@ -5,12 +5,8 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import type { EditorData, Question } from '../quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types';
-	import { reach } from 'yup';
-	import { ABCDQuestionSchema, dataSchema } from '../yupSchemas';
-	import { createTippy } from 'svelte-tippy';
 	import { getLocalization } from '$lib/i18n';
 	import AddNewQuestionPopup from '$lib/editor/AddNewQuestionPopup.svelte';
-	import { fade } from 'svelte/transition';
 	const { t } = getLocalization();
 
 	interface Props {
@@ -18,10 +14,6 @@ SPDX-License-Identifier: MPL-2.0
 		selected_question?: any;
 	}
 	let { data = $bindable(), selected_question = $bindable(-1) }: Props = $props();
-	let reorder_mode = $state(false);
-	const tippy = createTippy({ arrow: true, animation: 'perspective-subtle', placement: 'right' });
-	let arr_of_cards = $state(Array(data.questions.length));
-	let propertyCard = $state();
 	let add_new_question_popup_open = $state(false);
 
 	const empy_slide: Question = {
@@ -40,173 +32,82 @@ SPDX-License-Identifier: MPL-2.0
 		return _arr;
 	};
 
-	const setSelectedQuestion = (index: number): void => {
-		if (reorder_mode) return;
-		selected_question = index;
-		if (index === -1) {
-			propertyCard?.scrollIntoView({ behavior: 'smooth' });
-		} else {
-			arr_of_cards[index]?.scrollIntoView({ behavior: 'smooth' });
-		}
+	const move = (index: number, by: -1 | 1) => {
+		data.questions = swapArrayElements(data.questions, index, index + by);
+		selected_question = index + by;
 	};
+	const plain = (html: string) => (html ?? '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+	const is_complete = (question: Question) => plain(question.question) !== '';
 </script>
 
-<div class="h-full flex flex-col" style="background-color:#1E293B;">
-	<!-- Reorder Toggle -->
-	<div class="p-3 border-b" style="border-color:#6366F133;">
+<aside
+	class="flex gap-1.5 overflow-x-auto p-4 lg:sticky lg:top-[4.1rem] lg:max-h-[calc(100vh-4.1rem)] lg:flex-col lg:overflow-y-auto lg:p-6 lg:pr-2"
+	aria-label={$t('words.question', { count: 2 })}
+>
+	<button
+		type="button"
+		aria-pressed={selected_question === -1}
+		onclick={() => (selected_question = -1)}
+		class="q-item"
+		class:q-active={selected_question === -1}
+	>
+		<span class="flex-1">{$t('design.quiz_settings')}</span>
+	</button>
+
+	{#each data.questions as question, index}
+		<div class="q-item p-0" class:q-active={index === selected_question}>
+			<button
+				type="button"
+				aria-pressed={index === selected_question}
+				onclick={() => (selected_question = index)}
+				class="flex min-h-13 min-w-0 flex-1 items-center gap-3 py-2 pr-1 pl-3.5 text-left"
+			>
+				<span class="w-5 shrink-0 opacity-75">{index + 1}</span>
+				<span class="line-clamp-2 min-w-0 flex-1" class:italic={!is_complete(question)}>
+					{is_complete(question) ? plain(question.question) : $t('editor.no_title')}
+				</span>
+			</button>
+			{#if index === selected_question && data.questions.length > 1}
+				<span class="flex shrink-0 pr-1 lg:flex-col lg:py-1">
+					<button
+						type="button"
+						class="q-move"
+						aria-label={$t('design.move_up')}
+						disabled={index === 0}
+						onclick={() => move(index, -1)}><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg></button
+					>
+					<button
+						type="button"
+						class="q-move"
+						aria-label={$t('design.move_down')}
+						disabled={index + 1 === data.questions.length}
+						onclick={() => move(index, 1)}><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l-7 7-7-7" /></svg></button
+					>
+				</span>
+			{/if}
+		</div>
+	{/each}
+
+	<div class="flex shrink-0 gap-2 lg:mt-2">
 		<button
 			type="button"
-			onclick={() => (reorder_mode = !reorder_mode)}
-			class="w-full py-1.5 px-3 rounded-lg text-xs font-semibold transition"
-			style="background-color:{reorder_mode ? '#6366F1' : '#0F172A'}; color:#F8FAFC; border:1px solid #6366F133;"
+			onclick={() => (add_new_question_popup_open = true)}
+			class="border-field text-primary hover:bg-surface-2 min-h-13 flex-1 rounded-xl border-2 border-dashed px-4 font-bold whitespace-nowrap transition"
 		>
-			{reorder_mode ? $t('editor.disable_reorder') : $t('editor.enable_reorder')}
+			+ {$t('words.question')}
+		</button>
+		<button
+			type="button"
+			onclick={() => {
+				data.questions = [...data.questions, { ...empy_slide }];
+				selected_question = data.questions.length - 1;
+			}}
+			class="border-field text-primary hover:bg-surface-2 min-h-13 flex-1 rounded-xl border-2 border-dashed px-4 font-bold whitespace-nowrap transition"
+		>
+			+ {$t('words.slide')}
 		</button>
 	</div>
-
-	<!-- Scrollbare Kartenliste -->
-	<div class="flex-1 overflow-y-auto p-3 flex flex-col gap-2">
-
-		<!-- Quiz-Einstellungskarte -->
-		<div
-			bind:this={propertyCard}
-			onclick={() => setSelectedQuestion(-1)}
-			class="rounded-xl p-3 cursor-pointer transition border"
-			style="background-color:{selected_question === -1 ? '#6366F1' : '#0F172A'}; border-color:{selected_question === -1 ? '#818CF8' : '#6366F133'};"
-		>
-			<p class="text-xs font-semibold uppercase tracking-widest mb-2" style="color:{selected_question === -1 ? '#E0E7FF' : '#CBD5E1'};">
-				Quiz-Einstellungen
-			</p>
-			<div
-				class="rounded-lg p-1.5 text-sm truncate"
-				style="background-color:rgba(0,0,0,0.2); color:#F8FAFC;"
-				class:border-red-500={!reach(dataSchema, 'title').isValidSync(data.title)}
-			>
-				{#if data.title}
-					{@html data.title}
-				{:else}
-					<span class="italic" style="color:#94A3B8;">{$t('editor.no_title')}</span>
-				{/if}
-			</div>
-			<div class="flex items-center gap-1 mt-2">
-				{#if data.public}
-					<span class="text-xs px-2 py-0.5 rounded-full" style="background-color:#14B8A620; color:#14B8A6;">Öffentlich</span>
-				{:else}
-					<span class="text-xs px-2 py-0.5 rounded-full" style="background-color:#6366F120; color:#818CF8;">Privat</span>
-				{/if}
-			</div>
-		</div>
-
-		<!-- Fragekarten -->
-		{#each data.questions as question, index}
-			<div
-				bind:this={arr_of_cards[index]}
-				onclick={() => setSelectedQuestion(index)}
-				class="rounded-xl p-3 cursor-pointer transition border relative"
-				style="background-color:{index === selected_question ? '#6366F1' : '#0F172A'}; border-color:{index === selected_question ? '#818CF8' : '#6366F133'};"
-			>
-				<!-- Löschen-Button -->
-				<button
-					type="button"
-					onclick={() => {
-						if (confirm('Frage wirklich löschen?')) {
-							selected_question = -1;
-							data.questions.splice(index, 1);
-							data.questions = data.questions;
-						}
-					}}
-					class="absolute -top-2 -right-2 w-5 h-5 rounded-full flex items-center justify-center"
-					style="background-color:#EF4444;"
-				>
-					<svg class="w-3 h-3" fill="none" stroke="white" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>
-				</button>
-
-				<!-- Umsortieren -->
-				{#if reorder_mode}
-					<div class="absolute inset-0 rounded-xl grid grid-cols-2 z-10" transition:fade|global={{ duration: 90 }} style="background-color:rgba(0,0,0,0.6);">
-						<button
-							type="button"
-							aria-label="Nach oben"
-							class="flex items-center justify-center rounded-l-xl transition hover:bg-white/10"
-							class:opacity-30={index === 0}
-							class:pointer-events-none={index === 0}
-							onclick={() => (data.questions = swapArrayElements(data.questions, index, index - 1))}
-						>
-							<svg class="w-8 h-8" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path d="m4.5 15.75 7.5-7.5 7.5 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-						</button>
-						<button
-							type="button"
-							aria-label="Nach unten"
-							class="flex items-center justify-center rounded-r-xl transition hover:bg-white/10"
-							class:opacity-30={index + 1 === data.questions.length}
-							class:pointer-events-none={index + 1 === data.questions.length}
-							onclick={() => (data.questions = swapArrayElements(data.questions, index, index + 1))}
-						>
-							<svg class="w-8 h-8" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path d="m19.5 8.25-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-						</button>
-					</div>
-				{/if}
-
-				<!-- Fragenummer + Typ -->
-				<div class="flex items-center justify-between mb-1">
-					<span class="text-xs font-semibold" style="color:{index === selected_question ? '#E0E7FF' : '#CBD5E1'};">
-						Frage {index + 1}
-					</span>
-					<span class="text-xs px-1.5 py-0.5 rounded" style="background-color:rgba(0,0,0,0.3); color:{index === selected_question ? '#E0E7FF' : '#94A3B8'};">
-						{question.type}
-					</span>
-				</div>
-
-				<!-- Fragetitel -->
-				<div class="rounded-lg p-1.5 text-sm truncate" style="background-color:rgba(0,0,0,0.2); color:#F8FAFC;">
-					{#if question.question === ''}
-						<span class="italic" style="color:#94A3B8;">{$t('editor.no_title')}</span>
-					{:else}
-						{@html question.question}
-					{/if}
-				</div>
-
-				<!-- Antworten-Vorschau -->
-				{#if (question.type === QuizQuestionType.ABCD || question.type === QuizQuestionType.CHECK) && Array.isArray(question.answers)}
-					<div class="grid grid-cols-2 gap-1 mt-2">
-						{#each question.answers as answer}
-							<span
-								class="truncate rounded text-xs p-1 text-center"
-								style="background-color:{answer.right ? '#22C55E30' : '#EF444430'}; color:{answer.right ? '#22C55E' : '#EF4444'};"
-							>{answer.answer || '...'}</span>
-						{/each}
-					</div>
-				{/if}
-			</div>
-		{/each}
-
-		<!-- Neue Frage / Folie hinzufügen -->
-		<div class="rounded-xl border grid grid-cols-2 overflow-hidden" style="border-color:#6366F133;">
-			<button
-				type="button"
-				onclick={() => (add_new_question_popup_open = true)}
-				class="flex flex-col items-center justify-center gap-1 py-4 transition"
-				style="background-color:#0F172A; color:#CBD5E1; border-right:1px solid #6366F133;"
-				onmouseenter={(e) => e.currentTarget.style.backgroundColor = '#6366F120'}
-				onmouseleave={(e) => e.currentTarget.style.backgroundColor = '#0F172A'}
-			>
-				<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-				<span class="text-xs font-semibold">{$t('words.question')}</span>
-			</button>
-			<button
-				type="button"
-				onclick={() => { data.questions = [...data.questions, { ...empy_slide }]; }}
-				class="flex flex-col items-center justify-center gap-1 py-4 transition"
-				style="background-color:#0F172A; color:#CBD5E1;"
-				onmouseenter={(e) => e.currentTarget.style.backgroundColor = '#6366F120'}
-				onmouseleave={(e) => e.currentTarget.style.backgroundColor = '#0F172A'}
-			>
-				<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-				<span class="text-xs font-semibold">{$t('words.slide')}</span>
-			</button>
-		</div>
-	</div>
-</div>
+</aside>
 
 {#if add_new_question_popup_open}
 	<AddNewQuestionPopup
@@ -215,3 +116,51 @@ SPDX-License-Identifier: MPL-2.0
 		bind:selected_question
 	/>
 {/if}
+
+<style>
+	.q-item {
+		display: flex;
+		min-height: 3.25rem;
+		width: 14rem;
+		flex-shrink: 0;
+		align-items: center;
+		border-radius: 0.75rem;
+		text-align: left;
+		font-weight: 600;
+		color: var(--text-secondary);
+	}
+	button.q-item {
+		padding: 0.5rem 0.875rem;
+	}
+	.q-item:hover {
+		background-color: var(--surface-2);
+	}
+	.q-active,
+	.q-active:hover {
+		background-color: var(--ink);
+		color: #ffffff;
+	}
+	:global(.dark) .q-active,
+	:global(.dark) .q-active:hover {
+		background-color: #ffffff;
+		color: #14183a;
+	}
+	.q-move {
+		display: grid;
+		height: 1.75rem;
+		width: 2rem;
+		place-items: center;
+		border-radius: 0.375rem;
+	}
+	.q-move:hover:not(:disabled) {
+		background-color: color-mix(in srgb, currentColor 20%, transparent);
+	}
+	.q-move:disabled {
+		opacity: 0.3;
+	}
+	@media (min-width: 1024px) {
+		.q-item {
+			width: 100%;
+		}
+	}
+</style>

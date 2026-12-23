@@ -9,15 +9,15 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 {#if google_auth_enabled}
-	<div class="flex items-center justify-center pt-4">
+	<div class="pt-3">
 		<a
 			href="/api/v1/users/oauth/google/login"
-			class="inline-flex w-fit p-1 rounded-lg border-2 border-base bg-surface text-base hover:bg-primary hover:text-white transition items-center"
+			class="btn btn-secondary w-full"
 		>
 			Google Login
 
 			<svg
-				class="h-6 w-6 ml-4 fill-current"
+				class="h-5 w-5 fill-current"
 				role="img"
 				viewBox="0 0 24 24"
 				xmlns="http://www.w3.org/2000/svg"
@@ -31,15 +31,15 @@ SPDX-License-Identifier: MPL-2.0
 	</div>
 {/if}
 {#if github_auth_enabled}
-	<div class="flex items-center w-full justify-center pt-4">
+	<div class="pt-3">
 		<a
 			href="/api/v1/users/oauth/github/login"
-			class="inline-flex w-fit p-1 rounded-lg border-2 border-base bg-surface text-base hover:bg-gray-900 hover:text-white transition group items-center"
+			class="btn btn-secondary w-full"
 		>
 			GitHub Login
 
 			<svg
-				class="h-6 w-6 ml-4 fill-current transition"
+				class="h-5 w-5 fill-current"
 				role="img"
 				viewBox="0 0 24 24"
 				xmlns="http://www.w3.org/2000/svg"
@@ -53,15 +53,15 @@ SPDX-License-Identifier: MPL-2.0
 	</div>
 {/if}
 {#if custom_oauth_name}
-	<div class="flex items-center w-full justify-center pt-4">
+	<div class="pt-3">
 		<a
 			href="/api/v1/users/oauth/custom/login"
-			class="inline-flex w-fit p-1 rounded-lg border-2 border-base bg-surface text-base hover:bg-primary hover:text-white transition group items-center"
+			class="btn btn-secondary w-full"
 		>
 			OpenID Login
 
 			<svg
-				class="h-6 w-6 ml-4 fill-current transition"
+				class="h-5 w-5 fill-current"
 				role="img"
 				viewBox="0 0 24 24"
 				xmlns="http://www.w3.org/2000/svg"

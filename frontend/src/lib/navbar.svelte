@@ -1,170 +1,147 @@
 <!--
 SPDX-FileCopyrightText: 2023 Marlon W (Mawoka)
+SPDX-FileCopyrightText: 2026 benhe84
+
 SPDX-License-Identifier: MPL-2.0
 -->
 
-
 <script lang="ts">
-	import '@fontsource/marck-script/index.css';
 	import { getLocalization } from '$lib/i18n';
 	import { signedIn, pathname } from '$lib/stores';
-	import { browser } from '$app/environment';
+	import { page } from '$app/state';
 	import { beforeNavigate } from '$app/navigation';
 	import { slide } from 'svelte/transition';
+	import Logo from '$lib/components/Logo.svelte';
 
 	const { t } = getLocalization();
-	let menuIsClosed = $state(true);
-	const toggleMenu = () => { menuIsClosed = !menuIsClosed; };
-	beforeNavigate(() => { menuIsClosed = true; });
+	let menu_open = $state(false);
+	beforeNavigate(() => {
+		menu_open = false;
+	});
 
-	let darkMode = $state(true);
-	if (browser) { darkMode = localStorage.theme !== 'light'; }
-	const switchDarkMode = () => {
-		darkMode = !darkMode;
-		localStorage.setItem('theme', darkMode ? 'dark' : 'light');
-		document.documentElement.classList.toggle('dark', darkMode);
-	};
-
-	let searchQuery = $state('');
-	const doSearch = (e: Event) => {
+	let search_query = $state('');
+	const do_search = (e: Event) => {
 		e.preventDefault();
-		if (searchQuery.trim().length >= 1) {
-			window.location.href = `/search?q=${encodeURIComponent(searchQuery.trim())}`;
+		if (search_query.trim().length >= 1) {
+			window.location.href = `/search?q=${encodeURIComponent(search_query.trim())}`;
 		}
 	};
+
+	let links = $derived([
+		...($signedIn
+			? [
+					{ href: '/dashboard', label: $t('words.dashboard') },
+					{ href: '/results', label: $t('words.results') }
+				]
+			: []),
+		{ href: '/explore', label: $t('words.explore') },
+		{ href: '/play', label: $t('words.play') }
+	]);
+	const is_active = (href: string) => page.url.pathname.startsWith(href);
 </script>
 
-<nav class="w-screen px-4 lg:px-8 py-3 fixed top-0 z-30 shadow-lg" style="background-color:#1E293B; border-bottom: 1px solid #6366F133;">
-	<!-- Desktop -->
-	<div class="hidden lg:flex items-center justify-between gap-4">
-		<div class="flex items-center gap-1 shrink-0">
-			<a href="/" class="text-2xl font-bold marck-script tracking-tight mr-4" style="color:#6366F1;">ClassQuiz</a>
-			<a href="/play"    class="nav-link">{$t('words.play')}</a>
-			<a href="/explore" class="nav-link">{$t('words.explore')}</a>
-			{#if $signedIn}
-				<a href="/dashboard" class="nav-link">{$t('words.dashboard')}</a>
-			{/if}
-		</div>
+{#snippet search_field(id: string)}
+	<form onsubmit={do_search} class="relative w-full" role="search">
+		<label for={id} class="sr-only">{$t('words.search')}</label>
+		<svg
+			class="text-muted pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2.5"
+			stroke-linecap="round"
+			viewBox="0 0 24 24"
+			aria-hidden="true"
+		>
+			<path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+		</svg>
+		<input
+			{id}
+			bind:value={search_query}
+			type="search"
+			placeholder={$t('words.search')}
+			class="input min-h-11 pl-10"
+		/>
+	</form>
+{/snippet}
 
-		<!-- Suchfeld Desktop -->
-		<form onsubmit={doSearch} class="flex-1 max-w-sm">
-			<div class="relative">
-				<svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style="color:#6366F1;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-				</svg>
-				<input
-					bind:value={searchQuery}
-					type="search"
-					placeholder="{$t('words.search')}..."
-					class="w-full pl-9 pr-4 py-1.5 rounded-lg text-sm outline-none"
-					style="background-color:#0F172A; color:#F8FAFC; border:1px solid #6366F133;"
-					onfocus={(e) => e.currentTarget.style.borderColor = '#6366F1'}
-					onblur={(e) => e.currentTarget.style.borderColor = '#6366F133'}
-				/>
-			</div>
-		</form>
+{#snippet nav_links()}
+	{#each links as link}
+		<a
+			href={link.href}
+			aria-current={is_active(link.href) ? 'page' : undefined}
+			class="hover:bg-surface-2 rounded-xl px-3.5 py-2.5 font-semibold transition {is_active(
+				link.href
+			)
+				? 'bg-surface-2 text-primary'
+				: 'text-secondary'}">{link.label}</a
+		>
+	{/each}
+{/snippet}
 
-		<div class="flex items-center gap-2 shrink-0">
-			{#if $signedIn}
-				<a href="/api/v1/users/logout" class="nav-link">{$t('words.logout')}</a>
-			{:else}
-				{#if !import.meta.env.VITE_REGISTRATION_DISABLED}
-					<a href="/account/register" class="nav-link">{$t('words.register')}</a>
-				{/if}
-				<a href="/account/login?returnTo={$pathname}" class="btn-primary">{$t('words.login')}</a>
-			{/if}
-			<button onclick={switchDarkMode} aria-label="Toggle darkmode" class="nav-link p-1.5">
-				{#if darkMode}
-					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-				{:else}
-					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-				{/if}
-			</button>
-		</div>
-	</div>
-
-	<!-- Mobile -->
-	<div class="lg:hidden">
-		<div class="flex items-center justify-between">
-			<a href="/" class="text-xl font-bold marck-script" style="color:#6366F1;">ClassQuiz</a>
-			<div class="flex items-center gap-2">
-				<button onclick={switchDarkMode} aria-label="Toggle darkmode" class="nav-link p-1.5">
-					{#if darkMode}
-						<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-					{:else}
-						<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-					{/if}
-				</button>
-				<button onclick={toggleMenu} aria-label="Toggle menu" class="nav-link p-1.5">
-					{#if menuIsClosed}
-						<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-					{:else}
-						<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-					{/if}
-				</button>
-			</div>
-		</div>
-		{#if !menuIsClosed}
-			<div class="flex flex-col gap-2 mt-3 pb-1" transition:slide|global={{ duration: 300 }}>
-				<form onsubmit={doSearch}>
-					<div class="relative">
-						<svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style="color:#6366F1;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-						</svg>
-						<input
-							bind:value={searchQuery}
-							type="search"
-							placeholder="{$t('words.search')}..."
-							class="w-full pl-9 pr-4 py-2 rounded-lg text-sm outline-none"
-							style="background-color:#0F172A; color:#F8FAFC; border:1px solid #6366F133;"
-						/>
-					</div>
-				</form>
-				<a href="/play"    class="nav-link">{$t('words.play')}</a>
-				<a href="/explore" class="nav-link">{$t('words.explore')}</a>
-				{#if $signedIn}
-					<a href="/dashboard" class="nav-link">{$t('words.dashboard')}</a>
-					<hr style="border-color:#6366F133;" class="my-1"/>
-					<a href="/api/v1/users/logout" class="nav-link">{$t('words.logout')}</a>
-				{:else}
-					<hr style="border-color:#6366F133;" class="my-1"/>
-					{#if !import.meta.env.VITE_REGISTRATION_DISABLED}
-						<a href="/account/register" class="nav-link">{$t('words.register')}</a>
-					{/if}
-					<a href="/account/login?returnTo={$pathname}" class="btn-primary text-center">{$t('words.login')}</a>
-				{/if}
-			</div>
+{#snippet account_links()}
+	{#if $signedIn}
+		<a
+			href="/account/settings"
+			class="text-secondary hover:bg-surface-2 rounded-xl px-3.5 py-2.5 font-semibold transition"
+			>{$t('words.settings')}</a
+		>
+		<a
+			href="/api/v1/users/logout"
+			class="text-secondary hover:bg-surface-2 rounded-xl px-3.5 py-2.5 font-semibold transition"
+			>{$t('words.logout')}</a
+		>
+	{:else}
+		{#if !import.meta.env.VITE_REGISTRATION_DISABLED}
+			<a
+				href="/account/register"
+				class="text-secondary hover:bg-surface-2 rounded-xl px-3.5 py-2.5 font-semibold transition"
+				>{$t('words.register')}</a
+			>
 		{/if}
-	</div>
-</nav>
+		<a href="/account/login?returnTo={$pathname}" class="btn btn-ink">{$t('words.login')}</a>
+	{/if}
+{/snippet}
 
-<style>
-	.nav-link {
-		color: #CBD5E1;
-		padding: 0.375rem 0.75rem;
-		border-radius: 0.5rem;
-		font-size: 0.875rem;
-		font-weight: 500;
-		transition: all 0.15s;
-		display: inline-flex;
-		align-items: center;
-	}
-	.nav-link:hover {
-		color: #F8FAFC;
-		background-color: rgba(99, 102, 241, 0.15);
-	}
-	.btn-primary {
-		background-color: #6366F1;
-		color: #F8FAFC;
-		padding: 0.375rem 1rem;
-		border-radius: 0.5rem;
-		font-size: 0.875rem;
-		font-weight: 600;
-		transition: all 0.15s;
-		display: inline-flex;
-		align-items: center;
-	}
-	.btn-primary:hover {
-		background-color: #818CF8;
-	}
-</style>
+<header class="bg-surface border-base sticky top-0 z-40 border-b">
+	<div class="mx-auto flex max-w-[76rem] items-center gap-5 px-4 py-2.5 sm:px-8">
+		<a href="/" class="shrink-0"><Logo /></a>
+
+		<nav class="hidden items-center gap-1 lg:flex" aria-label="Hauptmenü">
+			{@render nav_links()}
+		</nav>
+		<div class="hidden max-w-xs flex-1 lg:ml-auto lg:block">{@render search_field('nav_search')}</div>
+		<div class="hidden shrink-0 items-center gap-1 lg:flex">{@render account_links()}</div>
+
+		<button
+			type="button"
+			onclick={() => (menu_open = !menu_open)}
+			aria-expanded={menu_open}
+			aria-label="Menü"
+			class="icon-btn ml-auto lg:hidden"
+		>
+			<svg
+				class="h-6 w-6"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2.2"
+				stroke-linecap="round"
+				aria-hidden="true"
+			>
+				{#if menu_open}<path d="M18 6 6 18M6 6l12 12" />{:else}<path d="M3 6h18M3 12h18M3 18h18" />{/if}
+			</svg>
+		</button>
+	</div>
+
+	{#if menu_open}
+		<nav
+			class="border-base flex flex-col gap-1 border-t px-4 py-3 lg:hidden"
+			aria-label="Hauptmenü"
+			transition:slide|global={{ duration: 180 }}
+		>
+			<div class="pb-2">{@render search_field('nav_search_mobile')}</div>
+			{@render nav_links()}
+			{@render account_links()}
+		</nav>
+	{/if}
+</header>

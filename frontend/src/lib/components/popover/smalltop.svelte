@@ -22,14 +22,14 @@ SPDX-License-Identifier: MPL-2.0
 
 {#if open}
 	<div
-		class="fixed w-screen top-10 z-[60] flex justify-center"
-		transition:fly|global={{ y: -100 }}
+		class="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex justify-center pr-16 sm:pr-0"
+		transition:fly|global={{ y: 100 }}
 	>
 		<div
-			class="flex items-center p-4 w-full max-w-xs text-gray-500 bg-white rounded-lg shadow-smdark:text-gray-400 dark:bg-gray-800"
+			class="bg-surface border-base pointer-events-auto mx-4 flex w-full max-w-md items-center gap-3 rounded-2xl border py-3 pr-2 pl-5 shadow-[0_8px_24px_var(--shadow)]"
 			role="alert"
 		>
-			<div class="ml-3 text-sm font-normal">
+			<div class="flex-1">
 				{#if type === PopoverTypes.Copy}
 					{$t('components.popover.copied_to_clipboard')}
 				{:else if type === PopoverTypes.GameInLobby}A game is currently in the lobby. Click <a
@@ -44,7 +44,7 @@ SPDX-License-Identifier: MPL-2.0
 			</div>
 			<button
 				type="button"
-				class="ml-auto -mx-1.5 -my-1.5 bg-white text-gray-400 hover:text-gray-900 rounded-lg focus:ring-2 focus:ring-gray-300 p-1.5 hover:bg-gray-100 inline-flex h-8 w-8 dark:text-gray-500 dark:hover:text-white dark:bg-gray-800 dark:hover:bg-gray-700"
+				class="icon-btn"
 				data-dismiss-target="#toast-default"
 				aria-label="Close"
 				onclick={() => {

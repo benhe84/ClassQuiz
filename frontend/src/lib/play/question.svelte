@@ -9,10 +9,10 @@ SPDX-License-Identifier: MPL-2.0
 	import { socket } from '$lib/socket';
 	import Spinner from '../Spinner.svelte';
 	import { getLocalization } from '$lib/i18n';
-	import { kahoot_icons } from './kahoot_mode_assets/kahoot_icons';
-	import CircularTimer from '$lib/play/circular_progress.svelte';
 	import { flip } from 'svelte/animate';
-	import { get_foreground_color } from '../helpers';
+	import { answer_style } from '$lib/answer_style';
+	import AnswerShape from '$lib/components/AnswerShape.svelte';
+	import { onDestroy } from 'svelte';
 	import MediaComponent from '$lib/editor/MediaComponent.svelte';
 
 	const { t } = getLocalization();
@@ -39,10 +39,13 @@ SPDX-License-Identifier: MPL-2.0
 
 	let timer_res = $state(question.time);
 	let selected_answer: string = $state();
+	let answered = $state(false);
 
+	let timer_interval: ReturnType<typeof setInterval>;
+	onDestroy(() => clearInterval(timer_interval));
 	const timer = (time: string) => {
 		let seconds = Number(time);
-		let timer_interval = setInterval(() => {
+		timer_interval = setInterval(() => {
 			if (timer_res === '0') {
 				clearInterval(timer_interval);
 				return;
@@ -65,11 +68,13 @@ SPDX-License-Identifier: MPL-2.0
 
 	const selectAnswer = (answer: string) => {
 		selected_answer = answer;
+		answered = true;
 		socket.emit('submit_answer', { question_index, answer });
 	};
 
 	const select_complex_answer = (data) => {
 		selected_answer = 'a';
+		answered = true;
 		const new_array = data.map((d) => ({ answer: d.answer }));
 		socket.emit('submit_answer', {
 			question_index,
@@ -112,211 +117,185 @@ SPDX-License-Identifier: MPL-2.0
 		set_answer_if_not_set_range(timer_res);
 	});
 
-	let circular_progress = $derived.by(() => {
-		try {
-			return 1 - ((100 / question.time) * parseInt(timer_res)) / 100;
-		} catch {
-			return 0;
-		}
-	});
-
-	const get_div_height = (): string => {
-		if (game_mode === 'normal') {
-			return question.image ? '66.666667' : '83.333333';
-		}
-		return '100';
-	};
-
-	const default_colors = ['#6366F1', '#EC4899', '#F59E0B', '#10B981'];
-
 	let timer_pct = $derived(
 		(100 / parseInt(question.time)) * parseInt(timer_res)
 	);
 </script>
 
-<div class="h-screen w-screen bg-base flex flex-col overflow-hidden">
 
-	{#if game_mode === 'normal'}
-		<div
-			class="flex flex-col justify-center px-4 pt-4"
-			style="height: {question.image ? '33.333333' : '20'}%"
-		>
-			<h1 class="text-center text-lg font-bold text-base lg:text-2xl leading-snug">
-				{@html question.question}
-			</h1>
+{#snippet submit_button(disabled: boolean, onclick: () => void)}
+	<button type="button" {disabled} {onclick} class="btn btn-ink btn-lg min-h-15 w-full text-lg">
+		{selected_answer !== undefined && answered ? $t('design.sent') : $t('words.submit')}
+	</button>
+{/snippet}
 
-			{#if question.image !== null && game_mode !== 'kahoot'}
-				<div class="flex justify-center mt-2 max-h-full">
-					<MediaComponent
-						src={question.image}
-						css_classes="object-contain mx-auto max-h-32 rounded-xl"
-					/>
+<div class="bg-base mx-auto flex h-dvh w-full max-w-5xl flex-col gap-4 overflow-hidden px-4 py-5">
+	{#if timer_res !== '0'}
+		<div class="flex flex-col gap-2.5">
+			<div class="flex justify-between px-1 text-lg font-bold">
+				<span>{$t('words.question')} {Number(question_index) + 1}</span>
+				<span class="tabular-nums">{timer_res} s</span>
+			</div>
+			<div class="bg-surface-2 h-3 overflow-hidden rounded-full">
+				<div
+					class="h-full rounded-full bg-[var(--link)] transition-all duration-1000 ease-linear"
+					style="width: {timer_pct}%"
+				></div>
+			</div>
+		</div>
+
+		{#if game_mode === 'normal'}
+			<h1 class="px-1 text-2xl font-bold sm:text-3xl">{@html question.question}</h1>
+			{#if question.image}
+				<div class="flex max-h-[25vh] justify-center">
+					<MediaComponent src={question.image} css_classes="max-h-[25vh] rounded-xl object-contain" />
 				</div>
 			{/if}
-		</div>
-	{/if}
+		{/if}
 
-	{#if timer_res !== '0'}
 		{#if question.type === QuizQuestionType.ABCD || question.type === QuizQuestionType.VOTING}
-			<div class="relative flex-1" style="height: {get_div_height()}%">
-				<div class="absolute left-1/2 top-1/2 z-40 -translate-x-1/2 -translate-y-1/2">
-					<CircularTimer text={timer_res} progress={circular_progress} color="var(--primary)" />
-				</div>
-
-				<div class="grid h-full grid-cols-2 grid-rows-2 gap-3 p-4">
-					{#each question.answers as answer, i}
-						<button
-							class="flex items-center justify-center rounded-2xl border border-base/20 p-4 font-semibold shadow-lg transition-all duration-150 hover:scale-[1.02] hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
-							style="
-								background-color: {answer.color ?? default_colors[i % 4]};
-								color: {get_foreground_color(answer.color ?? default_colors[i % 4])}
-							"
-							disabled={selected_answer !== undefined}
-							onclick={() => selectAnswer(answer.answer)}
-						>
-							{#if game_mode === 'kahoot'}
-								<img class="h-2/3 inline-block" alt="Icon" src={kahoot_icons[i]} />
-							{:else}
-								<p class="text-center text-sm lg:text-base">{answer.answer}</p>
-							{/if}
-						</button>
-					{/each}
-				</div>
+			<div class="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-3">
+				{#each question.answers as answer, i}
+					<button
+						class="answer"
+						class:picked={selected_answer === answer.answer}
+						style={answer_style(answer.color, i)}
+						disabled={selected_answer !== undefined}
+						aria-pressed={selected_answer === answer.answer}
+						onclick={() => selectAnswer(answer.answer)}
+					>
+						<AnswerShape index={i} class={game_mode === 'kahoot' ? 'h-24 w-24' : 'h-12 w-12 sm:h-16 sm:w-16'} />
+						{#if game_mode !== 'kahoot'}<span>{answer.answer}</span>{/if}
+					</button>
+				{/each}
 			</div>
-
+			{#if selected_answer !== undefined}
+				<p class="py-2 text-center text-lg font-bold" role="status">{$t('design.sent')}</p>
+			{/if}
 		{:else if question.type === QuizQuestionType.RANGE}
-			<div class="h-2 w-full bg-surface/30">
-				<div class="h-full bg-primary transition-all duration-1000" style="width: {timer_pct}%"></div>
-			</div>
-
-			<div class="flex flex-1 flex-col items-center justify-center gap-6 px-6">
-				{#await import('svelte-range-slider-pips')}
-					<Spinner />
-				{:then c}
-					<div class="w-full" class:pointer-events-none={selected_answer !== undefined}>
+			{#await import('svelte-range-slider-pips')}
+				<Spinner />
+			{:then c}
+				<div class="flex flex-1 flex-col justify-center gap-8">
+					<p class="font-display text-center text-7xl font-extrabold tabular-nums">{slider_value[0]}</p>
+					<div class:pointer-events-none={selected_answer !== undefined}>
 						<c.default
 							bind:values={slider_value}
 							bind:min={question.answers.min}
 							bind:max={question.answers.max}
 							id="pips-slider"
 							pips
-							float
 							all="label"
 						/>
 					</div>
-
-					<button
-						onclick={() => selectAnswer(slider_value[0])}
-						disabled={selected_answer !== undefined}
-						class="w-1/2 rounded-xl bg-primary py-3 font-semibold text-white transition hover:bg-primary-hover disabled:opacity-40"
-					>
-						{$t('words.submit')}
-					</button>
-				{/await}
-			</div>
-
+				</div>
+				{@render submit_button(selected_answer !== undefined, () => selectAnswer(slider_value[0]))}
+			{/await}
 		{:else if question.type === QuizQuestionType.TEXT}
-			<div class="h-2 w-full bg-surface/30">
-				<div class="h-full bg-primary transition-all duration-1000" style="width: {timer_pct}%"></div>
-			</div>
-
-			<div class="flex flex-1 flex-col items-center justify-center gap-4 px-6">
-				<p class="text-sm font-medium text-muted">Deine Antwort eingeben</p>
-
+			<div class="flex flex-1 flex-col justify-center gap-3">
+				<label for="text_answer" class="text-lg font-bold">{$t('words.answer')}</label>
+				<!-- svelte-ignore a11y_autofocus -->
 				<input
+					id="text_answer"
 					type="text"
 					bind:value={text_input}
 					disabled={selected_answer !== undefined}
-					placeholder="Antwort..."
-					class="w-full rounded-xl border border-base bg-surface px-4 py-3 text-center text-base placeholder:text-muted outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30 disabled:opacity-50"
+					autocomplete="off"
+					autofocus
+					class="input min-h-16 text-2xl font-bold"
 				/>
-
-				<button
-					type="button"
-					disabled={!text_input || text_input.length === 0}
-					onclick={() => selectAnswer(text_input)}
-					class="w-1/3 rounded-xl bg-primary py-3 font-semibold text-white transition hover:bg-primary-hover disabled:opacity-40"
-				>
-					{$t('words.submit')}
-				</button>
 			</div>
-
+			{@render submit_button(!text_input || selected_answer !== undefined, () =>
+				selectAnswer(text_input)
+			)}
 		{:else if question.type === QuizQuestionType.ORDER}
-			<div class="h-2 w-full bg-surface/30">
-				<div class="h-full bg-primary transition-all duration-1000" style="width: {timer_pct}%"></div>
-			</div>
-
-			<div class="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-6">
+			<ol class="flex min-h-0 flex-1 flex-col justify-center gap-3 overflow-y-auto">
 				{#each question.answers as answer, i (answer.id)}
-					<div
-						class="w-full rounded-2xl border border-base shadow-md"
-						animate:flip={{ duration: 100 }}
-						style="background-color: var(--primary)"
+					<li
+						class="flex items-center gap-2 rounded-2xl p-2 pl-5"
+						animate:flip={{ duration: 150 }}
+						style={answer_style(answer.color, answer.id)}
 					>
+						<span class="min-w-0 flex-1 text-xl font-bold">{answer.answer}</span>
 						<button
 							onclick={() => {
 								question.answers = swapArrayElements(question.answers, i, i - 1);
 							}}
-							class="flex w-full justify-center rounded-t-2xl bg-black/20 py-2 transition hover:bg-black/30"
+							class="move"
 							type="button"
-							disabled={i === 0 || Boolean(selected_answer)}
+							aria-label={$t('design.move_up')}
+							disabled={i === 0 || Boolean(selected_answer)}><svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg></button
 						>
-							<svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
-							</svg>
-						</button>
-
-						<p class="w-full py-3 text-center text-xl font-semibold text-white">
-							{answer.answer}
-						</p>
-
 						<button
 							onclick={() => {
 								question.answers = swapArrayElements(question.answers, i, i + 1);
 							}}
-							class="flex w-full justify-center rounded-b-2xl bg-black/20 py-2 transition hover:bg-black/30"
+							class="move"
 							type="button"
+							aria-label={$t('design.move_down')}
 							disabled={i === question.answers.length - 1 || Boolean(selected_answer)}
+							><svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l-7 7-7-7" /></svg></button
 						>
-							<svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-							</svg>
-						</button>
-					</div>
+					</li>
 				{/each}
-
-				<button
-					type="button"
-					disabled={Boolean(selected_answer)}
-					onclick={() => select_complex_answer(question.answers)}
-					class="mt-2 w-full rounded-xl bg-primary py-3 font-semibold text-white transition hover:bg-primary-hover disabled:opacity-40"
-				>
-					{$t('words.submit')}
-				</button>
-			</div>
-
+			</ol>
+			{@render submit_button(Boolean(selected_answer), () => select_complex_answer(question.answers))}
 		{:else if question.type === QuizQuestionType.CHECK}
 			{#await import('./questions/check.svelte')}
 				<Spinner />
 			{:then c}
-				<c.default
-					{question}
-					bind:selected_answer
-					{game_mode}
-					{timer_res}
-					{circular_progress}
-				/>
-				<div class="flex justify-center pb-4">
-					<button
-						type="button"
-						disabled={selected_answer === undefined}
-						onclick={() => selectAnswer(selected_answer)}
-						class="w-1/2 rounded-xl bg-primary py-3 font-semibold text-white transition hover:bg-primary-hover disabled:opacity-40"
-					>
-						{$t('words.submit')}
-					</button>
-				</div>
+				<p class="text-secondary px-1">{$t('design.pick_all')}</p>
+				<c.default {question} bind:selected_answer {game_mode} disabled={answered} />
+				{@render submit_button(!selected_answer || answered, () => selectAnswer(selected_answer))}
 			{/await}
 		{/if}
+	{:else}
+		<div class="my-auto flex flex-col items-center gap-3 text-center" role="status">
+			<h1 class="text-4xl font-extrabold">
+				{answered ? $t('design.sent') : $t('design.time_up')}
+			</h1>
+			<p class="text-secondary text-xl">{$t('design.look_up')}</p>
+		</div>
 	{/if}
 </div>
+
+<style>
+	.answer {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 1rem;
+		overflow: hidden;
+		border-radius: 1.4rem;
+		padding: 0.75rem;
+		font-size: clamp(1.125rem, 3.5vw, 1.75rem);
+		font-weight: 700;
+		line-height: 1.2;
+		overflow-wrap: anywhere;
+	}
+	.answer:active:not(:disabled) {
+		transform: scale(0.98);
+	}
+	.answer:disabled:not(.picked) {
+		opacity: 0.45;
+	}
+	.answer:last-child:nth-child(odd) {
+		grid-column: span 2;
+	}
+	.picked {
+		box-shadow: inset 0 0 0 7px var(--text-primary);
+	}
+	.move {
+		display: grid;
+		width: 3.25rem;
+		height: 3.25rem;
+		place-items: center;
+		border-radius: 0.875rem;
+		background-color: rgba(0, 0, 0, 0.16);
+	}
+	.move:disabled {
+		opacity: 0.35;
+	}
+</style>

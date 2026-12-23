@@ -145,11 +145,18 @@ SPDX-License-Identifier: MPL-2.0
 	};
 </script>
 
-<div class="w-screen h-screen m-auto flex flex-col dark:bg-gray-700 p-2 bg-white">
-	<input type="file" bind:this={file_input} class="m-auto" accept="video/mp4" />
-	<div class="mt-auto flex justify-center">
+<div class="page page-narrow my-auto flex flex-col gap-6">
+	<h1 class="page-title">{$t('uploader.upload_a_video')}</h1>
+	<input
+		type="file"
+		bind:this={file_input}
+		class="input"
+		aria-label={$t('words.video')}
+		accept="video/mp4"
+	/>
+	<div>
 		{#if status === Status.Compressing || status === Status.CompressDone}
-			<table>
+			<table class="table">
 				<thead>
 					<tr>
 						<th>{$t('words.speed')}</th>
@@ -173,7 +180,7 @@ SPDX-License-Identifier: MPL-2.0
 				>
 			</table>
 		{:else if status === Status.Uploading}
-			<table>
+			<table class="table">
 				<thead>
 					<tr>
 						<th>{$t('words.progress')}</th>
@@ -195,7 +202,7 @@ SPDX-License-Identifier: MPL-2.0
 			</table>
 		{/if}
 	</div>
-	<div class="flex relative my-2">
+	<div class="relative flex overflow-hidden rounded-xl">
 		<div class="w-full">
 			<BrownButton disabled={status !== Status.CompressDone} onclick={upload_video}>
 				{$t('words.upload')}
@@ -203,11 +210,11 @@ SPDX-License-Identifier: MPL-2.0
 			>
 		</div>
 		<span
-			class="h-full transition-all absolute rounded-sm bg-black/50"
+			class="h-full transition-all absolute right-0 bg-black/20 pointer-events-none"
 			style="width: {100 - stats.progress * 100}%"
 		></span>
 	</div>
-	<div class="flex justify-center">
+	<div>
 		<BrownButton onclick={compress_video} disabled={status !== Status.Idle}
 			>{$t('words.submit')}</BrownButton
 		>

@@ -5,7 +5,6 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
-	import BrownButton from '$lib/components/buttons/brown.svelte';
 	import { getLocalization } from '$lib/i18n';
 
 	interface Props {
@@ -18,24 +17,16 @@ SPDX-License-Identifier: MPL-2.0
 	const { t } = getLocalization();
 </script>
 
-<div class="mt-auto h-[7vh] bg-black/50 shadow-2xl flex justify-between">
-	<div class="my-auto justify-start ml-4">
-		<BrownButton
-			disabled={current_slide_index < 1}
-			onclick={() => {
-				current_slide_index -= 1;
-			}}>{$t('words.back')}</BrownButton
-		>
-	</div>
-	<div class="my-auto">
-		{current_slide_index + 1}/{question_count}
-	</div>
-	<div class="my-auto justify-end mr-4">
-		<BrownButton
-			disabled={current_slide_index === 1}
-			onclick={() => {
-				current_slide_index += 1;
-			}}>{$t('words.next')}</BrownButton
+<div class="bg-surface border-base sticky bottom-0 border-t">
+	<div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 pr-20 sm:px-8">
+		<button class="btn btn-secondary" disabled={current_slide_index < 1} onclick={() => (current_slide_index -= 1)}>
+			{$t('words.back')}
+		</button>
+		<span class="font-bold">{current_slide_index + 1} / {question_count}</span>
+		<button
+			class="btn btn-primary"
+			disabled={current_slide_index >= question_count - 1}
+			onclick={() => (current_slide_index += 1)}>{$t('words.next')}</button
 		>
 	</div>
 </div>

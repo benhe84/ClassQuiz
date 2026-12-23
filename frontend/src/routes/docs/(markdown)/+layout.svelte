@@ -20,7 +20,7 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 <article
-	class="prose prose-sm sm:prose lg:prose-lg xl:prose-xl mx-auto mt-10 prose-slate px-4 dark:prose-invert"
+	class="docs-prose prose sm:prose-lg dark:prose-invert mx-auto w-full px-4 py-12"
 >
 	{@render children?.()}
 </article>

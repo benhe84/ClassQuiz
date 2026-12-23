@@ -83,48 +83,34 @@ SPDX-License-Identifier: MPL-2.0
 {#await getEditID()}
 	<Spinner />
 {:then _}
-	<form onsubmit={saveQuiz}>
-		<div class="grid grid-cols-6 h-screen w-screen pt-14">
-			<!-- Sidebar -->
-			<div class="col-span-1 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 overflow-y-auto">
-				<Sidebar bind:data bind:selected_question />
-			</div>
+	<form onsubmit={saveQuiz} class="flex min-h-screen flex-col">
+		<header
+			class="bg-surface border-base sticky top-0 z-30 flex flex-wrap items-center gap-x-5 gap-y-2 border-b px-4 py-2.5 sm:px-6"
+		>
+			<a href="/dashboard" class="link py-2">{$t('words.back')}</a>
+			<p class="font-display min-w-0 flex-1 truncate text-xl font-bold">
+				{@html data.title || $t('dashboard.create_quiz')}
+			</p>
+			{#if schemaInvalid}
+				<p class="text-danger order-last w-full font-semibold sm:order-none sm:w-auto" role="status">
+					{yupErrorMessage}
+				</p>
+			{/if}
+			<button type="submit" disabled={schemaInvalid} class="btn btn-primary">
+				{$t('words.save')}
+			</button>
+		</header>
 
-			<!-- Main area -->
-			<div class="col-span-5 flex flex-col bg-gray-50 dark:bg-gray-800">
-
-				<!-- Topbar -->
-				<div class="h-12 w-full bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 flex items-center px-4 gap-4 shadow-sm">
-					<a href="/dashboard" class="text-gray-400 hover:text-indigo-600 transition" title="Zurück zum Dashboard">
-						<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-					</a>
-
-					<div class="flex-1 text-center">
-						{#if schemaInvalid}
-							<p class="text-red-500 text-sm font-medium">{yupErrorMessage}</p>
-						{:else}
-							<p class="text-gray-700 dark:text-gray-200 text-sm font-semibold truncate">{@html data.title || 'Neues Quiz'}</p>
-						{/if}
-					</div>
-
-					<button
-						type="submit"
-						disabled={schemaInvalid}
-						class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold px-4 py-1.5 rounded-lg transition"
-					>
-						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
-						{$t('words.save')}
-					</button>
-				</div>
-
-				<!-- Content -->
-				<div class="flex-1 overflow-y-auto p-6">
-					{#if selected_question === -1}
-						<SettingsCard bind:data bind:edit_id />
-					{:else}
+		<div class="mx-auto grid w-full max-w-[90rem] flex-1 items-start lg:grid-cols-[18rem_1fr]">
+			<Sidebar bind:data bind:selected_question />
+			<div class="min-w-0 px-4 pb-24 sm:px-6 lg:py-6">
+				{#if selected_question === -1 || !data.questions[selected_question]}
+					<SettingsCard bind:data bind:edit_id />
+				{:else}
+					{#key selected_question}
 						<QuizCard bind:data bind:selected_question bind:edit_id />
-					{/if}
-				</div>
+					{/key}
+				{/if}
 			</div>
 		</div>
 	</form>

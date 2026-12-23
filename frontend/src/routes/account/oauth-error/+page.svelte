@@ -5,40 +5,16 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
+	import AuthCard from '$lib/components/AuthCard.svelte';
+	import { getLocalization } from '$lib/i18n';
+	const { t } = getLocalization();
 	let { data } = $props();
 	const { error } = data;
 </script>
 
-<div>
-	<div class="flex justify-center w-full">
-		<h1 class="text-6xl">Error authenticating</h1>
+<AuthCard title={$t('design.oauth_fail')}>
+	<div class="flex flex-col gap-5">
+		<p>{error === 'email' ? $t('design.oauth_mail') : $t('design.oauth_other')}</p>
+		<a href="/account/login" class="btn btn-primary btn-lg w-full">{$t('design.back_login')}</a>
 	</div>
-
-	<div class="flex justify-center w-full pt-10">
-		<p>
-			{#if error === 'email'}
-				GitHub didn't respond with an email-address. Are you sure your email-address is
-				verified?
-			{:else}
-				There was an error authenticating you. Are you sure you've got an email? Is the
-				Email verified?
-			{/if}
-		</p>
-	</div>
-	<div class="flex justify-center w-full pt-10">
-		<a
-			href="/account/login"
-			class="px-4 py-2 leading-5 text-black dark:text-white transition-colors duration-200 transform bg-gray-50 dark:bg-gray-700 rounded-sm text-center hover:bg-gray-600 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
-		>
-			Go back to login-page
-		</a>
-	</div>
-	<div class="flex justify-center w-full pt-10">
-		<p>
-			If the error persists, please open an <a
-				href="https://github.com/mawoka-myblock/ClassQuiz/issues/new?assignees=&labels=&template=Bug_report.md"
-				class="underline transition hover:text-blue-300">issue on GitHub</a
-			>.
-		</p>
-	</div>
-</div>
+</AuthCard>

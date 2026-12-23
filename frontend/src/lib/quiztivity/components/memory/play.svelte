@@ -7,6 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import type { Memory, MemoryCard } from '$lib/quiztivity/types';
 	import { getLocalization } from '$lib/i18n';
+	import Logo from '$lib/components/Logo.svelte';
 
 	const { t } = getLocalization();
 	interface Props {
@@ -26,24 +27,20 @@ SPDX-License-Identifier: MPL-2.0
 	let card_opened = $state({});
 
 	const get_all_cards_as_single_array = (): MemoryCard[] => {
-		console.log('data', data.cards);
 		let final_arr: MemoryCard[] = [];
 		for (let i = 0; i < data.cards.length; i++) {
 			const pair = data.cards[i];
-			console.log('pair', pair);
 			for (let c = 0; c < pair.length; c++) {
 				final_arr.push({ ...pair[c], id: `${i}:${c}` });
 				card_opened[`${i}:${c}`] = false;
 			}
 		}
-		console.log(final_arr);
 		return final_arr;
 	};
 
 	const all_cards_array: MemoryCard[] = get_all_cards_as_single_array();
 
 	const random_card_order = shuffle(all_cards_array);
-	console.log(random_card_order);
 
 	const found_cards: string[] = [];
 	let opened_active_cards: string[] = [];
@@ -81,24 +78,26 @@ SPDX-License-Identifier: MPL-2.0
 	};
 </script>
 
-<div>
-	<p class="text-center">{$t('quiztivity.play.memory.try_count', { try_count })}</p>
-	<div class="grid lg:grid-cols-6 grid-cols-2 gap-2 m-4">
+<div class="flex flex-col gap-5">
+	<p class="text-secondary text-center text-lg" role="status">
+		{$t('quiztivity.play.memory.try_count', { try_count })}
+	</p>
+	<div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
 		{#each random_card_order as card}
 			<button
-				class="aspect-square flex border-2 border-base rounded-sm bg-surface"
+				class="grid aspect-square place-items-center rounded-2xl p-3 text-lg font-bold transition {card_opened[
+					card.id
+				]
+					? 'bg-surface border-base border-2'
+					: 'bg-primary hover:bg-primary-hover text-white'}"
 				onclick={() => {
 					flip_card(card.id);
 				}}
 			>
 				{#if card_opened[card.id]}
-					<p class="m-auto transition-all text-base">{card.text}</p>
+					<span class="[overflow-wrap:anywhere]">{card.text}</span>
 				{:else}
-					<img
-						src="/android-chrome-512x512.png"
-						alt="ClassQuiz logo"
-						class="m-4 opacity-50 hover:opacity-80 transition-all"
-					/>
+					<Logo size={44} wordmark={false} />
 				{/if}
 			</button>
 		{/each}

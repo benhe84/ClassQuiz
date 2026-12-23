@@ -98,39 +98,28 @@ SPDX-License-Identifier: MPL-2.0
 	};
 </script>
 
-<div
-	class="fixed top-0 left-0 w-screen h-screen flex bg-black/50 z-50"
-	onclick={on_parent_click}
-	transition:fade={{ duration: 100 }}
->
-	<div
-		class="m-auto w-2/3 h-5/6 rounded-sm shadow-2xl bg-white dark:bg-gray-600 p-6 flex flex-col"
-	>
-		<h1 class="text-center text-3xl mb-6">{$t('quiztivity.editor.select_page_type')}</h1>
-		<div class="grid grid-cols-4 gap-4 overflow-y-scroll">
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="modal-backdrop" onclick={on_parent_click} transition:fade={{ duration: 100 }}>
+	<div class="modal flex max-w-3xl flex-col gap-5" role="dialog" aria-modal="true">
+		<div class="flex items-center justify-between gap-4">
+			<h1 class="text-2xl font-bold">{$t('design.choose_type')}</h1>
+			<button type="button" onclick={() => (open = false)} class="icon-btn -mr-2" aria-label={$t('words.close')}><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12" /></svg></button>
+		</div>
+		<div class="grid gap-3 sm:grid-cols-2">
 			{#each question_types as qt, i}
-				<div class="rounded-sm p-6 border-base border">
-					<button
-						class="text-xl text-black dark:text-white"
-						onclick={() => {
-							add_question(i);
-						}}>{qt.name}</button
-					>
-					<p class="text-sm">{qt.description}</p>
-				</div>
+				<button
+					type="button"
+					class="border-base hover:bg-surface-2 rounded-2xl border-2 p-4 text-left transition"
+					onclick={() => add_question(i)}
+				>
+					<span class="block text-lg font-bold">{qt.name}</span>
+					<span class="text-secondary block text-[0.9375rem]">{qt.description}</span>
+				</button>
 			{/each}
 		</div>
-
-		<div class="mt-auto flex justify-center">
-			<p>
-				{$t('editor.need_more_help')}
-				<a
-					href="/docs/quiz/question-types"
-					target="_blank"
-					class="text-sm font-bold underline text-blue-500 dark:text-blue-400"
-					>{$t('editor.visit_docs')}</a
-				>
-			</p>
-		</div>
+		<p class="text-secondary">
+			{$t('editor.need_more_help')}
+			<a href="/docs/quiz/question-types" target="_blank" class="link">{$t('editor.visit_docs')}</a>
+		</p>
 	</div>
 </div>

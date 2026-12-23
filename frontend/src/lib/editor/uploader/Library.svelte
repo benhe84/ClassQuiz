@@ -8,7 +8,6 @@ SPDX-License-Identifier: MPL-2.0
 	import type { PrivateImageData } from '$lib/quiz_types';
 	import Spinner from '$lib/Spinner.svelte';
 	import type { EditorData } from '$lib/quiz_types';
-	import BrownButton from '$lib/components/buttons/brown.svelte';
 	import { getLocalization } from '$lib/i18n';
 
 	interface Props {
@@ -42,28 +41,16 @@ SPDX-License-Identifier: MPL-2.0
 {#await image_fetch}
 	<Spinner />
 {:then images}
-	<div class="flex w-screen p-8 h-screen">
-		<div
-			class="flex flex-col w-1/3 m-auto overflow-scroll h-full rounded-sm p-4 gap-4 bg-white dark:bg-gray-700"
-		>
-			{#each images as image}
-				<div class="rounded-sm border-2 border-base p-2 flex-col flex gap-2">
-					<div>
-						<img
-							src="/api/v1/storage/download/{image.id}"
-							loading="lazy"
-							alt={image.alt_text}
-							class="object-contain w-full h-full max-h-full rounded-sm"
-						/>
-					</div>
-					<p class="text-center">{image.filename ?? 'No name available'}</p>
-					<BrownButton
-						onclick={() => {
-							set_image(image.id);
-						}}>{$t('words.select')}</BrownButton
-					>
-				</div>
-			{/each}
-		</div>
+	<div class="grid grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-3 lg:grid-cols-4">
+		{#each images as image}
+			<button
+				type="button"
+				class="border-base hover:bg-surface-2 flex flex-col overflow-hidden rounded-xl border text-left transition"
+				onclick={() => set_image(image.id)}
+			>
+				<img src="/api/v1/storage/download/{image.id}" loading="lazy" alt={image.alt_text ?? ''} class="bg-surface-2 h-32 w-full object-cover" />
+				<span class="truncate px-3 py-2 text-[0.9375rem] font-semibold">{image.filename ?? image.alt_text ?? $t('words.image')}</span>
+			</button>
+		{/each}
 	</div>
 {/await}

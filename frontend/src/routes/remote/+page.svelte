@@ -10,9 +10,11 @@ SPDX-License-Identifier: MPL-2.0
 	import type { QuizData } from '$lib/quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types.js';
 	import Spinner from '$lib/Spinner.svelte';
-	import CircularTimer from '$lib/play/circular_progress.svelte';
+	import { answer_style } from '$lib/answer_style';
+	import AnswerShape from '$lib/components/AnswerShape.svelte';
+	import { onDestroy } from 'svelte';
 	import { getLocalization } from '$lib/i18n';
-	import { navbarVisible } from '$lib/stores.svelte.ts';
+	import { footerVisible, navbarVisible } from '$lib/stores.svelte.ts';
 
 	const data = {
 		game_pin: page.url.searchParams.get('game_pin'),
@@ -20,6 +22,11 @@ SPDX-License-Identifier: MPL-2.0
 	};
 
 	navbarVisible.visible = false;
+	footerVisible.visible = false;
+	onDestroy(() => {
+		navbarVisible.visible = true;
+		footerVisible.visible = true;
+	});
 
 	const { t } = getLocalization();
 	let timer_interval: NodeJS.Timeout;
@@ -101,18 +108,10 @@ SPDX-License-Identifier: MPL-2.0
 			players = await res.json();
 		}
 	};
-	let circular_progress = $derived.by(() => {
-		try {
-			return (
-				1 -
-				((100 / parseInt(game_data.questions[selected_question].time)) *
-					parseInt(timer_res)) /
-					100
-			);
-		} catch {
-			return 0;
-		}
-	});
+	let active = $derived(game_data?.questions?.[selected_question]);
+	let is_slide = $derived(active?.type === QuizQuestionType.SLIDE);
+	let is_last = $derived(selected_question + 1 === game_data?.questions?.length);
+	let is_final = $derived(JSON.stringify(final_results) !== JSON.stringify([null]));
 
 	socket.on('solutions', (_) => {
 		timer_res = '0';
@@ -136,7 +135,7 @@ SPDX-License-Identifier: MPL-2.0
 
 	socket.on('question_results', (data) => {
 		try {
-			question_results = JSON.parse(data);
+			question_results = typeof data === 'string' ? JSON.parse(data) : data;
 			timer_res = '0';
 		} catch {
 			question_results = undefined;
@@ -178,153 +177,124 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 <svelte:window onbeforeunload={confirmUnload} />
-{#if game_started}
-	{#if selected_question + 1 === game_data.questions.length && ((timer_res === '0' && question_results !== null) || game_data?.questions?.[selected_question]?.type === QuizQuestionType.SLIDE)}
-		{#if JSON.stringify(final_results) === JSON.stringify([null])}
-			<button onclick={get_final_results} class="admin-button">Get final results </button>
-		{:else}
-			<div class="w-screen flex justify-center mt-16">
-				<button onclick={request_answer_export} class="admin-button"
-					>{$t('admin_page.export_results')}</button
-				>
-			</div>
-		{/if}
-	{:else if timer_res === '0' || selected_question === -1}
-		{#if (selected_question + 1 !== game_data.questions.length && question_results !== null) || selected_question === -1}
-			<button
-				onclick={() => {
-					set_question_number(selected_question + 1);
-				}}
-				class="admin-button"
-				>Next Question ({selected_question + 2})
-			</button>
-		{/if}
-		{#if question_results === null && selected_question !== -1}
-			{#if game_data.questions[selected_question].type === QuizQuestionType.SLIDE}
-				<button
-					onclick={() => {
-						set_question_number(selected_question + 1);
-					}}
-					class="admin-button"
-					>Next Question ({selected_question + 2})
-				</button>
-			{:else}
-				<button onclick={get_question_results} class="admin-button">Show results </button>
-			{/if}
-		{/if}
-	{:else if selected_question !== -1}
-		{#if game_data.questions[selected_question].type === QuizQuestionType.SLIDE}
-			<button
-				onclick={() => {
-					set_question_number(selected_question + 1);
-				}}
-				class="admin-button"
-				>Next Question ({selected_question + 2})
-			</button>
-		{:else}
-			<button onclick={show_solutions} class="admin-button"
-				>Stop time and show solutions
-			</button>
-		{/if}
-	{/if}
-	{#if selected_question === -1}
-		<h1>{game_data.title}</h1>
-		<p>{game_data.description}</p>
-	{:else if game_data.questions[selected_question].type === QuizQuestionType.SLIDE}
-		{#await import('$lib/play/admin/slide.svelte')}
+<svelte:head>
+	<title>ClassQuiz - {$t('design.remote')}</title>
+</svelte:head>
+
+{#snippet big_button(label: string, onclick: (e: MouseEvent) => void)}
+	<button type="button" {onclick} class="btn btn-primary min-h-24 w-full rounded-2xl text-2xl">{label}</button>
+{/snippet}
+
+<div class="mx-auto flex min-h-dvh w-full max-w-xl flex-1 flex-col gap-6 px-4 py-6">
+	<header class="flex items-center justify-between gap-4">
+		<h1 class="text-2xl font-extrabold">{$t('design.remote')}</h1>
+		<span class="chip">{$t('words.pin')} {data.game_pin}</span>
+	</header>
+
+	{#if !game_data}
+		<div class="m-auto flex flex-col items-center gap-4">
 			<Spinner my_20={false} />
-		{:then c}
-			<c.default question={game_data.questions[selected_question]} />
-		{/await}
+			<p>{$t('design.connecting')}</p>
+		</div>
 	{:else}
-		<div class="flex flex-col justify-center w-screen h-1/6">
-			<h1 class="text-6xl text-center">
-				{@html game_data.questions[selected_question].question}
-			</h1>
-			<!--			<span class='text-center py-2 text-lg'>{$t('admin_page.time_left')}: {timer_res}</span>-->
-			<div class="mx-auto my-2">
-				<CircularTimer text={timer_res} progress={circular_progress} color="#ef4444" />
-			</div>
-			{#if game_data.questions[selected_question].image !== null}
-				<div>
+		<section class="card flex flex-1 flex-col gap-4">
+			{#if !game_started}
+				<h2 class="section-title">{@html game_data.title}</h2>
+				{#await get_already_joined_players()}
+					<Spinner my_20={false} />
+				{:then _}
+					<p class="text-secondary">
+						{players.length === 1
+							? $t('play_page.players_waiting', { count: players.length })
+							: $t('play_page.players_waiting_plural', { count: players.length })}
+					</p>
+					<ul class="flex flex-wrap gap-2">
+						{#each players as player}<li class="chip text-base">{player.username}</li>{/each}
+					</ul>
+				{/await}
+			{:else if selected_question === -1}
+				<h2 class="section-title">{@html game_data.title}</h2>
+				<p class="text-secondary">{@html game_data.description}</p>
+			{:else if active.type === QuizQuestionType.SLIDE}
+				{#await import('$lib/play/admin/slide.svelte')}
+					<Spinner my_20={false} />
+				{:then c}
+					<c.default question={active} />
+				{/await}
+			{:else}
+				<div class="flex items-baseline justify-between gap-4">
+					<p class="text-secondary font-semibold">
+						{$t('design.question_of', {
+							n: selected_question + 1,
+							total: game_data.questions.length
+						})}
+					</p>
+					<p class="font-display text-4xl font-extrabold tabular-nums">{timer_res}</p>
+				</div>
+				<h2 class="text-2xl font-bold">{@html active.question}</h2>
+				{#if active.image}
 					<img
-						src="/api/v1/storage/download/{game_data.questions[selected_question]
-							.image}"
-						class="max-h-[20vh] object-cover mx-auto mb-8 w-auto"
-						alt="Content for Question"
+						src="/api/v1/storage/download/{active.image}"
+						class="max-h-[20vh] self-start rounded-xl object-contain"
+						alt=""
 					/>
-				</div>
-			{/if}
-			{#if game_data.questions[selected_question].type === QuizQuestionType.ABCD || game_data.questions[selected_question].type === QuizQuestionType.VOTING}
-				<div class="grid grid-cols-2 gap-2 w-full p-4">
-					{#each game_data.questions[selected_question].answers as answer, i}
-						<div
-							class="rounded-lg h-fit flex"
-							style="background-color: {answer.color ?? '#B45309'}"
-							class:opacity-50={!answer.right &&
-								game_data.questions[selected_question].type ===
-									QuizQuestionType.ABCD}
-						>
-							<span class="text-center text-2xl px-2 py-4 w-full text-black"
-								>{answer.answer}</span
+				{/if}
+				{#if [QuizQuestionType.ABCD, QuizQuestionType.CHECK, QuizQuestionType.VOTING].includes(active.type)}
+					<ul class="flex flex-col gap-2">
+						{#each active.answers as answer, i}
+							<li
+								class="answer-tile py-3"
+								style={answer_style(answer.color, i)}
+								class:opacity-45={active.type !== QuizQuestionType.VOTING && !answer.right}
 							>
-							<span class="pl-4 w-10"></span>
-						</div>
-					{/each}
-				</div>
+								<AnswerShape index={i} />
+								<span class="min-w-0 flex-1">{answer.answer}</span>
+								{#if answer.right}✓{/if}
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if timer_res === '0' && !is_final && active.type === QuizQuestionType.VOTING && question_results}
+					{#await import('$lib/play/admin/voting_results.svelte')}
+						<Spinner my_20={false} />
+					{:then c}
+						<c.default data={question_results} question={active} />
+					{/await}
+				{/if}
 			{/if}
-		</div>
-	{/if}
+		</section>
 
-	{#if timer_res === '0' && JSON.stringify(final_results) === JSON.stringify( [null] ) && game_data.questions[selected_question].type !== QuizQuestionType.SLIDE}
-		{#if game_data.questions[selected_question].type === QuizQuestionType.VOTING && question_results}
-			{#await import('$lib/play/admin/voting_results.svelte')}
-				<Spinner />
-			{:then c}
-				<c.default
-					bind:data={question_results}
-					bind:question={game_data.questions[selected_question]}
-				/>
-			{/await}
+		{#if !game_started}
+			{@render big_button($t('admin_page.start_game'), start_game)}
+		{:else if is_last && ((timer_res === '0' && question_results !== null) || is_slide)}
+			{#if is_final}
+				{@render big_button($t('admin_page.export_results'), request_answer_export)}
+			{:else}
+				{@render big_button($t('admin_page.get_final_results'), get_final_results)}
+			{/if}
+		{:else if selected_question === -1}
+			{@render big_button($t('design.show_first'), () => set_question_number(0))}
+		{:else if is_slide || (timer_res === '0' && question_results !== null)}
+			{@render big_button(
+				$t('admin_page.next_question', { question: selected_question + 2 }),
+				() => set_question_number(selected_question + 1)
+			)}
+		{:else if timer_res === '0'}
+			{@render big_button($t('admin_page.show_results'), get_question_results)}
+		{:else}
+			{@render big_button($t('admin_page.stop_time_and_solutions'), show_solutions)}
 		{/if}
-	{/if}
-{:else}
-	<button onclick={start_game} class="admin-button">Start Game!</button>
 
-	<h2>Players:</h2>
-	{#await get_already_joined_players()}
-		<Spinner my_20={false} />
-	{:then _}
-		<div>
-			<ul>
-				{#each players as player}
-					<li>{player.username}</li>
-				{/each}
-			</ul>
-		</div>
-	{/await}
-{/if}
-<div class="fixed top-0 right-0">
-	{#if control_visible}
 		<button
+			type="button"
+			class="btn btn-secondary w-full"
 			onclick={() => {
-				socket.emit('set_control_visibility', { visible: false });
+				socket.emit('set_control_visibility', { visible: !control_visible });
 			}}
-			>Hide Controls
-		</button>
-	{:else}
-		<button
-			onclick={() => {
-				socket.emit('set_control_visibility', { visible: true });
-			}}
-			>Show Controls
+		>
+			{control_visible ? $t('design.hide_controls') : $t('design.show_controls')}
 		</button>
 	{/if}
 </div>
 
-<a
-	onclick={request_answer_export}
-	href="#"
-	bind:this={dataexport_download_a}
-	class="absolute -top-3/4 -left-3/4 opacity-0 hidden">Download</a
->
+<a href="#export" bind:this={dataexport_download_a} class="hidden">Download</a>

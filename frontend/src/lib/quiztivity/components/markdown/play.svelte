@@ -21,6 +21,6 @@ SPDX-License-Identifier: MPL-2.0
 	);
 </script>
 
-<div class="prose dark:prose-invert">
+<div class="docs-prose prose sm:prose-xl dark:prose-invert mx-auto">
 	{@html rendered_html}
 </div>

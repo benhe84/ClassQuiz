@@ -44,26 +44,25 @@ SPDX-License-Identifier: MPL-2.0
 	];
 </script>
 
-<div
-	class="fixed top-0 left-0 z-50 bg-black/50 flex w-screen h-screen"
-	transition:fade|global={{ duration: 100 }}
->
-	<div class="m-auto w-5/6 h-5/6">
-		<div class="rounded-sm bg-white p-6 dark:bg-gray-600">
-			<h1 class="text-center text-3xl mb-6">{$t('quiztivity.editor.select_page_type')}</h1>
-			<div class="grid grid-cols-4 gap-4 overflow-y-scroll">
-				{#each PageTypes as pt}
-					<div class="rounded-sm p-6 border-base border">
-						<button
-							class="text-xl text-black dark:text-white"
-							onclick={() => {
-								type = pt.type;
-							}}>{pt.name}</button
-						>
-						<p class="text-sm">{pt.description}</p>
-					</div>
-				{/each}
-			</div>
+<div class="modal-backdrop" transition:fade|global={{ duration: 100 }}>
+	<div class="modal flex flex-col gap-5" role="dialog" aria-modal="true">
+		<h1 class="text-2xl font-bold">{$t('quiztivity.editor.select_page_type')}</h1>
+		<div class="grid gap-3">
+			{#each PageTypes as pt}
+				<button
+					type="button"
+					class="border-base hover:bg-surface-2 rounded-2xl border-2 p-4 text-left transition"
+					onclick={() => {
+						type = pt.type;
+					}}
+				>
+					<span class="block text-lg font-bold">{pt.name}</span>
+					<span class="text-secondary block text-[0.9375rem]">{pt.description}</span>
+				</button>
+			{/each}
 		</div>
+		<button type="button" class="btn btn-secondary self-end" onclick={() => (type = undefined)}>
+			{$t('words.close')}
+		</button>
 	</div>
 </div>

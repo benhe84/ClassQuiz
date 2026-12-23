@@ -1,112 +1,73 @@
 <!--
 SPDX-FileCopyrightText: 2023 Marlon W (Mawoka)
+
 SPDX-License-Identifier: MPL-2.0
 -->
+
 <script lang="ts">
 	import { getLocalization } from '$lib/i18n';
+	import { QuizQuestionType, type Question } from '$lib/quiz_types';
 
 	const { t } = getLocalization();
 
 	interface Props {
-		scores: {
-			[key: string]: string;
-		};
-		title: string;
-		timestamp: string;
+		scores: { [key: string]: string };
+		questions: Question[];
+		answers: { right: boolean }[][];
 	}
 
-	let { scores, title, timestamp }: Props = $props();
+	let { scores, questions, answers }: Props = $props();
 
-	const usernames = Object.keys(scores);
-
-	const numeric_scores = $derived(
-		usernames.map((username) => ({
-			username,
-			score: parseInt(scores[username])
-		}))
+	let values = $derived(Object.values(scores).map((score) => parseInt(score) || 0));
+	let average = $derived(
+		values.length ? Math.round(values.reduce((sum, v) => sum + v, 0) / values.length) : 0
 	);
+	let stats = $derived([
+		{ label: $t('results_page.general_overview.players'), value: values.length },
+		{ label: $t('results_page.general_overview.average_score'), value: average },
+		{
+			label: $t('results_page.general_overview.highest_score'),
+			value: values.length ? Math.max(...values) : 0
+		},
+		{
+			label: $t('results_page.general_overview.lowest_score'),
+			value: values.length ? Math.min(...values) : 0
+		}
+	]);
 
-	const sorted_scores = $derived(
-		[...numeric_scores].sort((a, b) => b.score - a.score)
-	);
-
-	const average_score = $derived.by(() => {
-		if (numeric_scores.length === 0) return 0;
-		const total = numeric_scores.reduce((sum, s) => sum + s.score, 0);
-		return Math.round(total / numeric_scores.length);
+	// Frage mit dem kleinsten Anteil richtiger Antworten
+	let hardest = $derived.by(() => {
+		let result: { question: Question; right: number; total: number } | null = null;
+		questions.forEach((question, i) => {
+			if (question.type === QuizQuestionType.VOTING || question.type === QuizQuestionType.SLIDE)
+				return;
+			const total = answers[i]?.length ?? 0;
+			if (total === 0) return;
+			const right = answers[i].filter((a) => a.right).length;
+			if (result === null || right / total < result.right / result.total)
+				result = { question, right, total };
+		});
+		return result as { question: Question; right: number; total: number } | null;
 	});
-
-	const highest_score = $derived(
-		numeric_scores.length > 0 ? sorted_scores[0].score : 0
-	);
-
-	const lowest_score = $derived(
-		numeric_scores.length > 0 ? sorted_scores[sorted_scores.length - 1].score : 0
-	);
-
-	const max_score = $derived(highest_score || 1);
 </script>
 
-<div class="w-full">
-	<!-- Stat cards -->
-	<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-		<div class="rounded-xl bg-surface-2 p-4 text-center">
-			<p class="text-xs font-semibold uppercase tracking-wider text-muted">
-				{$t('results_page.general_overview.players')}
-			</p>
-			<p class="mt-2 text-3xl font-bold text-base">{usernames.length}</p>
-		</div>
-
-		<div class="rounded-xl bg-surface-2 p-4 text-center">
-			<p class="text-xs font-semibold uppercase tracking-wider text-muted">
-				{$t('results_page.general_overview.average_score')}
-			</p>
-			<p class="mt-2 text-3xl font-bold text-primary">{average_score}</p>
-		</div>
-
-		<div class="rounded-xl bg-surface-2 p-4 text-center">
-			<p class="text-xs font-semibold uppercase tracking-wider text-muted">
-				{$t('results_page.general_overview.highest_score')}
-			</p>
-			<p class="mt-2 text-3xl font-bold text-success">{highest_score}</p>
-		</div>
-
-		<div class="rounded-xl bg-surface-2 p-4 text-center">
-			<p class="text-xs font-semibold uppercase tracking-wider text-muted">
-				{$t('results_page.general_overview.lowest_score')}
-			</p>
-			<p class="mt-2 text-3xl font-bold text-base">{lowest_score}</p>
-		</div>
-	</div>
-
-	<!-- Score distribution -->
-	{#if sorted_scores.length > 0}
-		<div class="mt-6">
-			<p class="mb-3 text-xs font-semibold uppercase tracking-wider text-muted">
-				{$t('results_page.general_overview.all_players')}
-			</p>
-
-			<div class="space-y-3">
-				{#each sorted_scores as { username, score }, i}
-					<div class="flex items-center gap-3">
-						<span class="w-6 text-sm font-bold text-muted">
-							{i + 1}.
-						</span>
-						<span class="w-32 flex-shrink-0 truncate text-sm font-medium text-base">
-							{username}
-						</span>
-						<div class="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
-							<div
-								class="h-full rounded-full bg-primary"
-								style="width: {(score / max_score) * 100}%"
-							></div>
-						</div>
-						<span class="w-12 flex-shrink-0 text-right text-sm font-bold text-base">
-							{score}
-						</span>
-					</div>
-				{/each}
+<div class="flex flex-col gap-8">
+	<dl class="grid grid-cols-2 gap-6 sm:grid-cols-4">
+		{#each stats as stat}
+			<div class="flex flex-col-reverse">
+				<dt class="text-secondary">{stat.label}</dt>
+				<dd class="font-display text-5xl leading-tight font-extrabold tabular-nums">{stat.value}</dd>
 			</div>
+		{/each}
+	</dl>
+
+	{#if hardest && hardest.right < hardest.total}
+		<div class="stage dark rounded-2xl px-6 py-5 sm:px-7">
+			<p class="text-secondary">{$t('design.hardest')}</p>
+			<p class="font-display mt-1 text-2xl font-bold">{@html hardest.question.question}</p>
+			<p class="text-secondary mt-2">
+				{$t('design.hardest_text', { right: hardest.right, total: hardest.total })}
+			</p>
 		</div>
 	{/if}
 </div>

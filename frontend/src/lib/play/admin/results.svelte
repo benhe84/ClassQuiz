@@ -59,7 +59,6 @@ SPDX-License-Identifier: MPL-2.0
 			if (isNaN(data[i])) {
 				data[i] = 0;
 			}
-			console.log(score_by_username[i], '1');
 			data[i] = (score_by_username[i] ?? 0) + data[i];
 		}
 		for (const i of new_data) {
@@ -80,52 +79,33 @@ SPDX-License-Identifier: MPL-2.0
 	// https://svelte.dev/repl/96a58afdea2248a5b7e489160ffba887?version=3.44.2
 </script>
 
-<div class="h-full flex flex-col">
-	<div class="flex justify-center">
-		<div>
-			<table class="table-auto text-xl">
-				<thead>
-					<tr>
-						<th class="p-2 border-r border-r-black border-b-2 border-b-black"
-							>{$t('words.name')}</th
+<div class="mx-auto grid w-full max-w-7xl flex-1 content-center gap-12 lg:grid-cols-2 lg:gap-16">
+	<section class="flex flex-col gap-5">
+		<h2 class="text-3xl font-bold">{$t('design.leaderboard')}</h2>
+		<ol class="flex flex-col gap-2.5">
+			{#each player_names.slice(0, 5) as player, i (player)}
+				<li
+					animate:flip={{ duration: 400 }}
+					class="flex items-center gap-5 rounded-2xl px-6 py-4 text-2xl {i === 0
+						? 'bg-white text-[#14183a]'
+						: 'bg-surface'}"
+				>
+					<span class="w-7 font-extrabold">{i + 1}</span>
+					<span class="min-w-0 flex-1 truncate font-bold">{player}</span>
+					{#if show_new_score_clicked && score_by_username[player]}
+						<span in:fly|global={{ x: 60 }} class="text-xl tabular-nums opacity-80"
+							>+{score_by_username[player]}</span
 						>
-						<th class="p-2 border-b-2 border-b-black"
-							>{$t('words.point', { count: 2 })}</th
-						>
-						{#if show_new_score_clicked}
-							<th in:fly|global={{ x: 300 }} class="p-2 border-b-2 border-b-black"
-								>{$t('play_page.points_added')}
-							</th>
-						{/if}
-					</tr>
-				</thead>
-				<tbody>
-					{#each player_names as player, i (player)}
-						<tr animate:flip>
-							<td class:hidden={i > 3} class="p-2 border-r border-r-black"
-								>{player}</td
-							>
-							<td class:hidden={i > 3} class="p-2">{data[player]}</td>
-							{#if show_new_score_clicked}
-								<td
-									in:fly|global={{ x: 300 }}
-									class:hidden={i > 3}
-									class="p-2"
-									class:text-red-600={score_by_username[player] === 0 ||
-										score_by_username[player] === undefined}
-								>
-									+{score_by_username[player] ?? '0'}
-								</td>
-							{/if}
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
-	</div>
+					{/if}
+					<strong class="tabular-nums">{data[player]}</strong>
+				</li>
+			{/each}
+		</ol>
+	</section>
 	{#if [QuizQuestionType.ABCD, QuizQuestionType.VOTING, QuizQuestionType.TEXT].includes(question.type)}
-		<div class="mt-12">
+		<section class="flex flex-col gap-5">
+			<h2 class="text-3xl font-bold">{@html question.question}</h2>
 			<VotingResults data={new_data} {question} />
-		</div>
+		</section>
 	{/if}
 </div>

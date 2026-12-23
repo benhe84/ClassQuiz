@@ -74,22 +74,25 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 <div
-	class="bg-white m-auto rounded-lg shadow-lg p-4 flex flex-col dark:bg-gray-600 h-fit"
+	class="bg-surface border-base border rounded-xl p-4 shadow-[0_8px_24px_var(--shadow)] h-fit w-72 max-w-[80vw] self-end p-2"
 	transition:fade|global={{ duration: 100 }}
 >
 	<ul>
 		{#each element_list as el}
-			<li
-				class="flex flex-row mt-4 w-full bg-gray-200 shadow-xl rounded-lg p-2 hover:bg-gray-300 hover:shadow-2xl hover:cursor-pointer transition dark:bg-gray-800"
-				onclick={() => {
-					selected_element = el.type;
-				}}
-			>
-				<div class="flex flex-col">
-					<h3 class="text-xl">{el.name}</h3>
-					<p>{el.description}</p>
-				</div>
-				<kbd class="my-auto ml-auto">{el.shortcut}</kbd>
+			<li>
+				<button
+					type="button"
+					class="hover:bg-surface-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left"
+					onclick={() => {
+						selected_element = el.type;
+					}}
+				>
+					<span class="flex-1">
+						<span class="block font-bold">{el.name}</span>
+						<span class="text-secondary block text-[0.9375rem]">{el.description}</span>
+					</span>
+					<kbd>{el.shortcut}</kbd>
+				</button>
 			</li>
 		{/each}
 	</ul>

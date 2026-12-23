@@ -27,34 +27,17 @@ SPDX-License-Identifier: MPL-2.0
 	};
 </script>
 
-<div class="w-screen h-screen fixed top-0 left-0 p-48 z-30 bg-black/50">
-	<div class="w-full h-full">
-		<button
-			class="bg-gray-200 dark:bg-gray-900 px-2 py-1 rounded-t-lg hover:bg-gray-300 transition"
-			onclick={() => {
-				backup_code = undefined;
-			}}
-			>{$t('words.close')}
-		</button>
-		<div
-			class="bg-white dark:bg-gray-700 rounded-b-lg rounded-tr-lg w-full h-full flex flex-col"
-		>
-			<h2 class="text-3xl m-auto">{$t('security_settings.backup_codes.your_backup_code')}</h2>
-			<p
-				class="select-all font-mono text-xl m-auto"
-				onclick={() => {
-					download_code(false);
-				}}
-			>
-				{backup_code}
-			</p>
-			<p class="m-auto">{$t('security_settings.backup_codes.save_somewhere_save')}</p>
-			<button
-				onclick={() => {
-					download_code(true);
-				}}
-				class="m-auto p-2 bg-primary rounded-lg"
-				>{$t('security_settings.backup_codes.download_code')}
+<div class="modal-backdrop">
+	<div class="modal flex flex-col gap-5" role="dialog" aria-modal="true">
+		<h2 class="section-title">{$t('security_settings.backup_codes.your_backup_code')}</h2>
+		<p class="bg-surface-2 rounded-xl p-4 font-mono text-lg break-all select-all">{backup_code}</p>
+		<p>{$t('security_settings.backup_codes.save_somewhere_save')}</p>
+		<div class="flex flex-wrap justify-end gap-2.5">
+			<button onclick={() => (backup_code = undefined)} class="btn btn-secondary">
+				{$t('words.close')}
+			</button>
+			<button onclick={() => download_code(true)} class="btn btn-primary">
+				{$t('security_settings.backup_codes.download_code')}
 			</button>
 		</div>
 	</div>

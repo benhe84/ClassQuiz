@@ -26,32 +26,24 @@
 </script>
 
 {#if quiz_id}
-	<div
-		class="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
-		onclick={close}
-		transition:fade={{ duration: 100 }}
-	>
-		<div
-			class="card w-[92%] max-w-lg p-6"
-			onclick={e => e.stopPropagation()}
-		>
-			<h1 class="text-2xl font-semibold text-center mb-6">
-				{$t('downloader.select_download_type')}
-			</h1>
-
-			<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-				<a class="btn btn-primary justify-center" href={`/api/v1/eximport/${quiz_id}`}>
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+	<div class="modal-backdrop" onclick={(e) => e.target === e.currentTarget && close()} transition:fade={{ duration: 100 }}>
+		<div class="modal flex flex-col gap-5" role="dialog" aria-modal="true">
+			<div class="flex items-center justify-between gap-4">
+				<h1 class="section-title">{$t('downloader.select_download_type')}</h1>
+				<button type="button" onclick={close} class="icon-btn -mr-2" aria-label={$t('words.close')}>
+				<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12" /></svg>
+			</button>
+			</div>
+			<div class="grid gap-3 sm:grid-cols-2">
+				<a class="btn btn-primary" href={`/api/v1/eximport/${quiz_id}`}>
 					{$t('downloader.own_format')}
 				</a>
-
-				<a class="btn btn-primary justify-center" href={`/api/v1/eximport/excel/${quiz_id}`}>
+				<a class="btn btn-secondary" href={`/api/v1/eximport/excel/${quiz_id}`}>
 					{$t('downloader.excel_format')}
 				</a>
 			</div>
-
-			<p class="mt-4 text-sm text-center text-slate-400">
-				{$t('downloader.help')}
-			</p>
+			<p class="text-secondary">{$t('downloader.help')}</p>
 		</div>
 	</div>
 {/if}

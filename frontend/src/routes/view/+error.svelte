@@ -7,30 +7,20 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import { navbarVisible } from '$lib/stores.svelte.ts';
 	import { page } from '$app/state';
-	navbarVisible.visible= true;
+	import { getLocalization } from '$lib/i18n';
+
+	const { t } = getLocalization();
+	navbarVisible.visible = true;
 	let status = page.status;
 </script>
 
 <svelte:head>
 	<title>Error - {status}</title>
 </svelte:head>
-<h1 class="text-6xl text-center">{status}</h1>
-
-{#if status === 404}
-	<p class="text-center">
-		The quiz you were looking for is gone or never even existed. Who knows?
+<div class="page page-narrow empty my-auto">
+	<h1 class="font-display text-primary text-8xl font-extrabold">{status}</h1>
+	<p class="max-w-md text-xl">
+		{status === 404 ? $t('design.quiz_gone') : $t('error_page.unknown_error_text')}
 	</p>
-{:else}
-	<p>
-		That shouldn't happen. It's probably my fault, not yours, but maybe you have a magical power
-		to break stuff...
-	</p>
-{/if}
-
-<div class="flex justify-center mt-8">
-	<img
-		class="rounded-lg"
-		src="https://http.cat/{status}"
-		alt="Cat representing the {status}-http error code"
-	/>
+	<a href="/" class="btn btn-primary btn-lg">{$t('design.to_start')}</a>
 </div>

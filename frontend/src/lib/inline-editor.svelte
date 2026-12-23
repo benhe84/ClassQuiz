@@ -29,9 +29,11 @@ SPDX-License-Identifier: MPL-2.0
 	interface Props {
 		// import Autoformat from "@ckeditor/ckeditor5-autoformat/src/autoformat"
 		text?: string;
+		large?: boolean;
+		invalid?: boolean;
 	}
 
-	let { text = $bindable('') }: Props = $props();
+	let { text = $bindable(''), large = false, invalid = false }: Props = $props();
 
 	let html_el = $state();
 
@@ -89,16 +91,35 @@ SPDX-License-Identifier: MPL-2.0
 	});
 </script>
 
-<div class="w-fit rounded-lg border-gray-500 border">
-	<div
-		bind:this={html_el}
-		contenteditable="true"
-		class="rounded-lg border-gray-500 border text-center w-fit h-fit resize-none dark:bg-gray-500 min-w-[5rem] dark:text-white"
-	></div>
+<div class="rich-text" class:rich-large={large} class:rich-invalid={invalid}>
+	<div bind:this={html_el} contenteditable="true" class="input"></div>
 </div>
 
 <style>
 	:global(.ck-powered-by) {
 		display: none;
+	}
+	.rich-text :global(.input) {
+		color: var(--text-primary) !important;
+		font-family: var(--font-sans) !important;
+		padding: 0.5rem 0.875rem !important;
+		height: auto;
+		border-color: var(--field) !important;
+		border-radius: 0.75rem !important;
+		overflow-wrap: anywhere;
+	}
+	.rich-text :global(.input > p) {
+		margin: 0.25rem 0;
+	}
+	.rich-large :global(.input) {
+		min-height: 5rem;
+		padding: 0.75rem 1.125rem !important;
+		font-family: var(--font-display) !important;
+		font-size: 1.625rem;
+		font-weight: 700;
+		line-height: 1.25;
+	}
+	.rich-invalid :global(.input) {
+		border-color: var(--warning) !important;
 	}
 </style>

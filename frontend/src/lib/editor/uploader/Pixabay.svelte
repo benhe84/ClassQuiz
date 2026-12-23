@@ -7,7 +7,6 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import type { EditorData } from '$lib/quiz_types';
 	import Spinner from '$lib/Spinner.svelte';
-	import BrownButton from '$lib/components/buttons/brown.svelte';
 	import { getLocalization } from '$lib/i18n';
 
 	interface Props {
@@ -49,74 +48,62 @@ SPDX-License-Identifier: MPL-2.0
 	let fetched_data = $state(fetch_data());
 </script>
 
+<form
+	class="flex gap-2.5"
+	onsubmit={(e) => {
+		e.preventDefault();
+		e.stopPropagation();
+		page = 1;
+		fetched_data = fetch_data();
+	}}
+>
+	<input
+		class="input"
+		type="search"
+		aria-label={$t('words.search')}
+		placeholder={$t('uploader.search_english_only')}
+		bind:value={search_term}
+	/>
+	<button type="submit" class="btn btn-primary">{$t('words.search')}</button>
+</form>
+
 {#await fetched_data}
 	<Spinner />
-{:then data}
+{:then found}
 	{#if loading}
 		<Spinner />
 	{:else}
-		<div class="flex w-screen p-8 h-full mt-8 mb-1">
-			<div
-				class="flex flex-col w-1/3 m-auto overflow-scroll h-full rounded-sm p-4 gap-2 bg-white dark:bg-gray-700"
-			>
-				<h1 class="text-2xl text-center">{$t('uploader.images_by_pixabay')}</h1>
-				<div class="flex">
-					<a href="https://pixabay.com" target="_blank" class="underline mx-auto"
-						>{$t('uploader.visit_pixabay')}</a
-					>
-				</div>
-
-				<form
-					class="w-full flex gap-2"
-					onsubmit={(e) => {
-						e.preventDefault();
-						fetched_data = fetch_data();
-					}}
+		<div class="grid grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-3">
+			{#each found.hits as image}
+				<button
+					type="button"
+					class="border-base hover:bg-surface-2 flex flex-col overflow-hidden rounded-xl border text-left transition"
+					onclick={() => set_image(image.id)}
 				>
-					<input
-						class="w-full outline-hidden p-1 rounded-sm dark:bg-gray-500 bg-gray-300"
-						bind:value={search_term}
-					/>
-					<div class="w-fit">
-						<BrownButton type="submit">{$t('words.search')}</BrownButton>
-					</div>
-				</form>
-				<span class="italic text-center text-sm">{$t('uploader.search_english_only')}</span>
-
-				{#each data.hits as image}
-					<div class="rounded-sm border-2 border-base p-2 flex-col flex gap-2">
-						<div>
-							<img
-								src={image.webformatURL}
-								loading="lazy"
-								alt="unavailable"
-								class="object-contain w-full h-full rounded-sm max-h-[80vh]"
-							/>
-						</div>
-						<BrownButton
-							onclick={() => {
-								set_image(image.id);
-							}}>{$t('words.select')}</BrownButton
-						>
-					</div>
-				{/each}
-				<div class="flex gap-2">
-					<BrownButton
-						disabled={page < 2}
-						onclick={() => {
-							page -= 1;
-							fetched_data = fetch_data();
-						}}
-						>{$t('uploader.previous_page')}
-					</BrownButton>
-					<BrownButton
-						onclick={() => {
-							page += 1;
-							fetched_data = fetch_data();
-						}}>{$t('uploader.next_page')}</BrownButton
-					>
-				</div>
-			</div>
+					<img src={image.webformatURL} loading="lazy" alt={image.tags ?? ''} class="bg-surface-2 h-32 w-full object-cover" />
+					
+				</button>
+			{/each}
+		</div>
+		<div class="flex items-center justify-between gap-2.5">
+			<button
+				type="button"
+				class="btn btn-secondary"
+				disabled={page < 2}
+				onclick={() => {
+					page -= 1;
+					fetched_data = fetch_data();
+				}}>{$t('uploader.previous_page')}</button
+			>
+			<a href="https://pixabay.com" target="_blank" rel="noopener" class="link">Pixabay</a>
+			<button
+				type="button"
+				class="btn btn-secondary"
+				onclick={() => {
+					page += 1;
+					fetched_data = fetch_data();
+				}}>{$t('uploader.next_page')}</button
+			>
 		</div>
 	{/if}
 {/await}

@@ -168,108 +168,84 @@ SPDX-License-Identifier: MPL-2.0
 	{/if}
 </svelte:head>
 
-{#if game_pin === '' || game_pin.length < 6}
-	<!-- PIN-Eingabe -->
-	<div class="flex min-h-screen w-full items-center justify-center bg-base px-4">
-		<div class="w-full max-w-sm">
-			<div class="mb-8 text-center">
-				<div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/20">
-					<svg class="h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-							d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-					</svg>
-				</div>
+<div class="join-bg relative flex min-h-dvh w-full justify-center overflow-hidden px-6 pt-8 pb-72 sm:items-center sm:pt-16">
+	<svg
+		class="pointer-events-none absolute bottom-0 left-1/2 w-[390px] -translate-x-1/2 sm:w-[520px]"
+		viewBox="0 0 390 260"
+		aria-hidden="true"
+	>
+		<circle cx="50" cy="210" r="92" fill="#6d63f0" />
+		<path d="M186 120l78 140H108z" fill="#ffb020" />
+		<rect x="262" y="174" width="104" height="104" rx="16" fill="#0f766e" />
+		<path d="M316 52h32v28h28v32h-28v28h-32v-28h-28V80h28z" fill="#ff7a8a" />
+	</svg>
 
-				<h1 class="text-2xl font-bold text-base">
-					{$t('words.game_pin')}
-				</h1>
+	<div class="relative flex w-full max-w-sm flex-col gap-6">
+		<a href="/" class="font-display text-xl font-extrabold">ClassQuiz</a>
 
-				<p class="mt-1 text-sm text-muted">
-					Gib den 6-stelligen PIN ein
-				</p>
-			</div>
-
-			<div class="card p-6">
+		{#if game_pin === '' || game_pin.length < 6}
+			<h1 class="mt-4 text-[2.75rem] leading-[1.04] font-extrabold tracking-[-0.03em]">
+				{$t('design.enter_pin')}
+			</h1>
+			<div class="rounded-[1.25rem] bg-white p-5 text-[#14183a]">
+				<label for="game_pin" class="mb-2 block font-bold">{$t('words.game_pin')}</label>
+				<!-- svelte-ignore a11y_autofocus -->
 				<input
-					class="w-full rounded-xl border border-base bg-surface px-4 py-3 text-center text-2xl font-bold tracking-[0.5em] text-base placeholder:text-muted outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30"
+					id="game_pin"
+					class="h-16 w-full rounded-xl border-2 border-[#8a8fb0] bg-white px-4 text-center text-3xl font-extrabold tracking-[0.3em] tabular-nums"
 					bind:value={game_pin}
 					maxlength="6"
 					inputmode="numeric"
-					placeholder="······"
+					autocomplete="off"
+					autofocus
+					aria-describedby="pin_hint"
 				/>
-
-				<p class="mt-3 text-center text-xs text-muted">
-					{game_pin.length}/6 Ziffern
-				</p>
+				<p id="pin_hint" class="mt-2 text-[#3c4166]">{$t('design.pin_hint')}</p>
 			</div>
-		</div>
-	</div>
-{:else}
-	<!-- Benutzername-Eingabe -->
-	<div class="flex min-h-screen w-full items-center justify-center bg-base px-4">
-		<div class="w-full max-w-sm">
-			<div class="mb-8 text-center">
-				<div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/20">
-					<svg class="h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-							d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-					</svg>
+		{:else}
+			<h1 class="mt-4 text-[2.75rem] leading-[1.04] font-extrabold tracking-[-0.03em]">
+				{$t('design.your_name')}
+			</h1>
+			<form
+				onsubmit={setUsername}
+				class="flex flex-col gap-4 rounded-[1.25rem] bg-white p-5 text-[#14183a]"
+			>
+				<div>
+					<label for="player_name" class="mb-2 block font-bold">{$t('words.name')}</label>
+					<!-- svelte-ignore a11y_autofocus -->
+					<input
+						id="player_name"
+						class="h-14 w-full rounded-xl border-2 border-[#8a8fb0] bg-white px-4 text-xl font-semibold"
+						bind:value={username}
+						maxlength="17"
+						autocomplete="off"
+						autofocus
+						aria-describedby="name_hint"
+					/>
+					<p id="name_hint" class="mt-1.5 text-[#3c4166]">{$t('design.name_hint')}</p>
 				</div>
-
-				<h1 class="text-2xl font-bold text-base">
-					{$t('words.username')}
-				</h1>
-
-				<p class="mt-1 text-sm text-muted">
-					Wie soll dein Name im Spiel sein?
-				</p>
-			</div>
-
-			<div class="card p-6">
-				<form onsubmit={setUsername} class="flex flex-col gap-4">
+				{#if custom_field}
 					<div>
+						<label for="custom_field_value" class="mb-2 block font-bold">{custom_field}</label>
 						<input
-							class="w-full rounded-xl border border-base bg-surface px-4 py-3 text-center text-lg font-semibold text-base placeholder:text-muted outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30 disabled:opacity-50"
-							bind:value={username}
-							maxlength="17"
-							placeholder="Dein Name…"
+							id="custom_field_value"
+							class="h-14 w-full rounded-xl border-2 border-[#8a8fb0] bg-white px-4 text-xl font-semibold"
+							bind:value={custom_field_value}
 						/>
-
-						<p class="mt-1 text-right text-xs text-muted">
-							{username?.length ?? 0}/17
-						</p>
 					</div>
-
-					{#if custom_field}
-						<div>
-							<label class="mb-1 block text-sm font-medium text-muted">
-								{custom_field}
-							</label>
-
-							<input
-								class="w-full rounded-xl border border-base bg-surface px-4 py-3 text-base placeholder:text-muted outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30"
-								bind:value={custom_field_value}
-								placeholder="Antwort eingeben…"
-							/>
-						</div>
-					{/if}
-
-					<button
-						type="submit"
-						disabled={username?.length <= 3}
-						class="mt-2 w-full rounded-xl bg-primary px-6 py-3 font-semibold text-white shadow-lg transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
-					>
-						{$t('words.submit')}
-					</button>
-				</form>
-			</div>
-
-			<p class="mt-4 text-center text-xs text-muted">
-				PIN: <span class="font-mono font-bold text-primary">{game_pin}</span>
-			</p>
-		</div>
+				{/if}
+				<button
+					type="submit"
+					disabled={!username || username.length <= 3}
+					class="h-14 rounded-xl bg-[#14183a] text-lg font-bold text-white transition hover:bg-[#262b55] disabled:cursor-not-allowed disabled:opacity-45"
+				>
+					{$t('design.join')}
+				</button>
+			</form>
+			<p class="text-lg">{$t('words.game_pin')} <strong class="tabular-nums">{game_pin}</strong></p>
+		{/if}
 	</div>
-{/if}
+</div>
 
 <div
 	id="hcaptcha"

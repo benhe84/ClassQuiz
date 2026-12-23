@@ -7,8 +7,8 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import { alertModal } from '$lib/stores';
 	import { navbarVisible } from '$lib/stores.svelte';
-	import { slide } from 'svelte/transition';
-	import Footer from '$lib/footer.svelte';
+	import AuthCard from '$lib/components/AuthCard.svelte';
+	import { getLocalization } from '$lib/i18n';
 	import VerifiedBadge from './verified_badge.svelte';
 	import StartWindow from './start_window.svelte';
 	import SelectMethod from './select_method.svelte';
@@ -18,6 +18,7 @@ SPDX-License-Identifier: MPL-2.0
 	import TotpComponent from './totp_component.svelte';
 	import { browserSupportsWebAuthn } from '@simplewebauthn/browser';
 
+	const { t } = getLocalization();
 	navbarVisible.visible = true;
 
 	let { data } = $props();
@@ -83,45 +84,31 @@ SPDX-License-Identifier: MPL-2.0
 <svelte:head>
 	<title>ClassQuiz - Login</title>
 </svelte:head>
-<div class="flex items-center justify-center h-screen">
+
+{#snippet footer()}
+	{$t('login_page.already_have_account')}
+	<a href="/account/register" class="link">{$t('words.register')}</a>
+{/snippet}
+
+<AuthCard
+	title={$t('login_page.welcome_back')}
+	subtitle={step === 0 ? $t('login_page.login_or_create_account') : ''}
+	footer={import.meta.env.VITE_REGISTRATION_DISABLED ? undefined : footer}
+>
 	{#if verified}
 		<VerifiedBadge />
 	{/if}
-
-	<div
-		class="lg:w-1/3 max-w-sm mx-auto overflow-hidden bg-white rounded-lg shadow-2xl dark:bg-gray-800"
-	>
-		{#if step === 0}
-			<!--			<p>StartWindow</p>-->
-			<div transition:slide|global>
-				<StartWindow bind:session_data bind:step />
-			</div>
-		{:else if selected_method === null}
-			<!--			<p>SelectWindow</p>-->
-			<div transition:slide|global>
-				<SelectMethod {session_data} {step} bind:selected_method />
-			</div>
-		{:else if selected_method === 'PASSWORD'}
-			<!--			<p>PasswordWindow</p>-->
-			<div transition:slide|global>
-				<PasswordComponent {session_data} bind:done bind:step bind:selected_method />
-			</div>
-		{:else if selected_method === 'PASSKEY'}
-			<!--			<p>WebauthnWindow</p>-->
-			<div transition:slide|global>
-				<WebauthnComponent {session_data} bind:done bind:step bind:selected_method />
-			</div>
-		{:else if selected_method === 'BACKUP'}
-			<!--			<p>BackupWindow</p>-->
-			<div transition:slide|global>
-				<BackupComponent {session_data} bind:done bind:step bind:selected_method />
-			</div>
-		{:else if selected_method === 'TOTP'}
-			<!--			<p>TotpWindow</p>-->
-			<div transition:slide|global>
-				<TotpComponent {session_data} bind:done bind:step bind:selected_method />
-			</div>
-		{/if}
-	</div>
-</div>
-<Footer />
+	{#if step === 0}
+		<StartWindow bind:session_data bind:step />
+	{:else if selected_method === null}
+		<SelectMethod {session_data} {step} bind:selected_method />
+	{:else if selected_method === 'PASSWORD'}
+		<PasswordComponent {session_data} bind:done bind:step bind:selected_method />
+	{:else if selected_method === 'PASSKEY'}
+		<WebauthnComponent {session_data} bind:done bind:step bind:selected_method />
+	{:else if selected_method === 'BACKUP'}
+		<BackupComponent {session_data} bind:done bind:step bind:selected_method />
+	{:else if selected_method === 'TOTP'}
+		<TotpComponent {session_data} bind:done bind:step bind:selected_method />
+	{/if}
+</AuthCard>

@@ -4,324 +4,240 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
-	import type { OrderQuizAnswer, Question } from '$lib/quiz_types';
+	import type { Question } from '$lib/quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types';
-	import { fly } from 'svelte/transition';
-	import { getLocalization } from '$lib/i18n';
-	import Spinner from '$lib/Spinner.svelte';
+	import { onDestroy } from 'svelte';
 	import { flip } from 'svelte/animate';
-	import BrownButton from '$lib/components/buttons/brown.svelte';
+	import { getLocalization } from '$lib/i18n';
+	import { answer_style } from '$lib/answer_style';
+	import Spinner from '$lib/Spinner.svelte';
+	import AnswerShape from '$lib/components/AnswerShape.svelte';
 	import MediaComponent from '$lib/editor/MediaComponent.svelte';
 
 	interface Props {
 		question: Question;
+		number: number;
 	}
 
-	let { question = $bindable() }: Props = $props();
+	let { question, number }: Props = $props();
 
 	const { t } = getLocalization();
 
-	let selected_answer = $state<number | string | undefined>(undefined);
-	let timer_res = $state(question.time);
-	let show_results = $state(false);
+	const total_time = Number(question.time);
+	let time_left = $state(total_time);
+	let done = $state(question.type === QuizQuestionType.SLIDE);
+	let is_right: boolean | undefined = $state(undefined);
 
-	let text_input = $state<string>('');
-	let check_choice_selected = $state<boolean[]>([false, false, false, false]);
+	const interval = setInterval(() => {
+		if (done) return clearInterval(interval);
+		time_left -= 1;
+		if (time_left <= 0) finish(false);
+	}, 1000);
+	onDestroy(() => clearInterval(interval));
 
-	let slider_value = $state<number[]>([0]);
-	let slider_values = $state<number[]>([
-		question.answers?.min_correct ?? 0,
-		question.answers?.max_correct ?? 0
+	const finish = (right: boolean | undefined) => {
+		if (done) return;
+		done = true;
+		is_right = question.type === QuizQuestionType.VOTING ? undefined : right;
+	};
+
+	const is_choice = [
+		QuizQuestionType.ABCD,
+		QuizQuestionType.VOTING,
+		QuizQuestionType.CHECK
+	].includes(question.type ?? QuizQuestionType.ABCD);
+
+	// Auswahl
+	let selected = $state<boolean[]>(is_choice ? question.answers.map(() => false) : []);
+	const choose = (i: number) => {
+		if (done) return;
+		selected[i] = !selected[i];
+		if (question.type !== QuizQuestionType.CHECK) finish(question.answers[i].right);
+	};
+	const check_selection = () => finish(question.answers.every((a, i) => a.right === selected[i]));
+
+	// Text
+	let text_input = $state('');
+	const check_text = (e: Event) => {
+		e.preventDefault();
+		const given = text_input.trim();
+		finish(
+			question.answers.some((a) =>
+				a.case_sensitive
+					? a.answer.trim() === given
+					: a.answer.trim().toLowerCase() === given.toLowerCase()
+			)
+		);
+	};
+
+	// Zahlenbereich
+	let slider_value = $state<number[]>([
+		question.type === QuizQuestionType.RANGE
+			? Math.round((question.answers.max + question.answers.min) / 2)
+			: 0
 	]);
+	const check_range = () =>
+		finish(
+			slider_value[0] >= question.answers.min_correct &&
+				slider_value[0] <= question.answers.max_correct
+		);
 
-	let order_corrected = $state(false);
-
-	const startTimer = (time: string) => {
-		let seconds = Number(time);
-
-		const interval = setInterval(() => {
-			if (timer_res === '0') {
-				clearInterval(interval);
-				return;
-			}
-			seconds -= 1;
-			timer_res = String(seconds);
-		}, 1000);
+	// Reihenfolge
+	const original =
+		question.type === QuizQuestionType.ORDER
+			? question.answers.map((a, id) => ({ answer: a.answer, color: a.color, id }))
+			: [];
+	let order = $state([...original].sort(() => Math.random() - 0.5));
+	const move = (i: number, by: -1 | 1) => {
+		const copy = [...order];
+		[copy[i], copy[i + by]] = [copy[i + by], copy[i]];
+		order = copy;
 	};
-
-	startTimer(question.time);
-
-	if (question.type === QuizQuestionType.RANGE) {
-		slider_value[0] =
-			(question.answers.max - question.answers.min) / 2 + question.answers.min;
-	}
-
-	function swapArrayElements<T>(arr: T[], a: number, b: number): T[] {
-		const copy = [...arr];
-		[copy[a], copy[b]] = [copy[b], copy[a]];
-		return copy;
-	}
-
-	function shuffleArray<T>(a: T[]): T[] {
-		for (let i = a.length - 1; i > 0; i--) {
-			const j = Math.floor(Math.random() * (i + 1));
-			[a[i], a[j]] = [a[j], a[i]];
-		}
-		return a;
-	}
-
-	let original_order: OrderQuizAnswer[] = [];
-
-	if (question.type === QuizQuestionType.ORDER) {
-		for (let i = 0; i < question.answers.length; i++) {
-			question.answers[i] = {
-				answer: question.answers[i].answer,
-				id: i
-			} as OrderQuizAnswer;
-		}
-
-		original_order = [...question.answers];
-		shuffleArray(question.answers);
-	}
-
-	const select_complex_answer = () => {
-		question.answers = original_order;
-		order_corrected = true;
-		timer_res = '0';
+	const check_order = () => {
+		finish(order.every((a, i) => a.id === i));
+		order = [...original];
 	};
-
-	const select_check = () => {
-		timer_res = '0';
-	};
+	$effect(() => {
+		if (done && question.type === QuizQuestionType.ORDER) order = [...original];
+	});
 </script>
 
-<div
-	class="w-full px-6 lg:px-20 h-[80vh] absolute bg-base text-base"
-	in:fly|global={{ x: 100 }}
-	out:fly|global={{ x: -100 }}
->
-	<h1 class="text-3xl text-center">
-		{@html question.question}
-	</h1>
+<div class="flex flex-1 flex-col gap-7">
+	{#if question.type !== QuizQuestionType.SLIDE}
+		<div class="flex flex-col gap-2.5">
+			<div class="flex justify-between text-lg font-bold">
+				<span>{$t('words.question')} {number}</span>
+				<span class="tabular-nums">{Math.max(time_left, 0)} s</span>
+			</div>
+			<div class="bg-surface-2 h-3 overflow-hidden rounded-full">
+				<div
+					class="h-full rounded-full bg-[var(--link)] transition-all duration-1000 ease-linear"
+					style="width: {Math.max(0, (time_left / total_time) * 100)}%"
+				></div>
+			</div>
+		</div>
+		<h1 class="text-3xl font-bold sm:text-4xl">{@html question.question}</h1>
+	{/if}
 
-	{#if question.image !== null}
-		<div>
-			<MediaComponent
-				src={question.image}
-				css_classes="max-h-[40vh] object-cover mx-auto mb-8 w-auto"
-			/>
+	{#if question.image}
+		<div class="flex">
+			<MediaComponent src={question.image} css_classes="max-h-[40vh] rounded-2xl object-contain" />
 		</div>
 	{/if}
 
-	<p class="text-center text-muted">{timer_res}</p>
-
-	<!-- ABCD -->
-	{#if question.type === QuizQuestionType.ABCD}
-		{#if show_results}
-			<div>
-				{#each question.answers as answer, i}
-					<button
-						disabled
-						class="answer-btn"
-						class:bg-green-500={question.answers[i].right}
-						class:bg-red-500={!question.answers[i].right}
-					>
-						{answer.answer}
-					</button>
-				{/each}
-			</div>
-		{:else}
-			<div>
-				{#each question.answers as answer, i}
-					<button
-						type="button"
-						disabled={selected_answer !== undefined || timer_res === '0'}
-						class="answer-btn bg-amber-300 text-black"
-						onclick={() => {
-							selected_answer = i;
-							timer_res = '0';
-						}}
-					>
-						{answer.answer}
-					</button>
-				{/each}
-
-				{#if timer_res === '0'}
-					<button
-						type="button"
-						class="btn btn-primary"
-						onclick={() => (show_results = true)}
-					>
-						{$t('admin_page.get_results')}
-					</button>
-				{/if}
-			</div>
-		{/if}
-
-	<!-- RANGE -->
-	{:else if question.type === QuizQuestionType.RANGE}
-		{#if timer_res === '0'}
-			{#await import('svelte-range-slider-pips')}
-				<Spinner />
-			{:then c}
-				<div class="bg-surface border border-base rounded-xl p-3 grayscale">
-					<c.default
-						bind:values={slider_values}
-						bind:min={question.answers.min}
-						bind:max={question.answers.max}
-						pips
-						float
-						all="label"
-					/>
-				</div>
-			{/await}
-		{:else}
-			{#await import('svelte-range-slider-pips')}
-				<Spinner />
-			{:then c}
-				<div class="bg-surface border border-base rounded-xl p-3">
-					<c.default
-						bind:values={slider_value}
-						bind:min={question.answers.min}
-						bind:max={question.answers.max}
-						pips
-						float
-						all="label"
-					/>
-				</div>
-
-				<div class="flex justify-center mt-2">
-					<button
-						type="button"
-						class="btn btn-primary"
-						disabled={selected_answer !== undefined}
-						onclick={() => {
-							selected_answer = slider_value[0];
-							timer_res = '0';
-						}}
-					>
-						{$t('words.submit')}
-					</button>
-				</div>
-			{/await}
-		{/if}
-
-	<!-- VOTING -->
-	{:else if question.type === QuizQuestionType.VOTING}
-		{#each question.answers as answer, i}
-			<button
-				type="button"
-				disabled={selected_answer !== undefined || timer_res === '0'}
-				class="answer-btn bg-secondary text-base"
-				onclick={() => {
-					selected_answer = i;
-					timer_res = '0';
-				}}
-			>
-				{answer.answer}
-			</button>
-		{/each}
-
-	<!-- TEXT -->
-	{:else if question.type === QuizQuestionType.TEXT}
-		{#if timer_res === '0'}
-			{#each question.answers as answer}
-				<div class="card text-base">
-					{answer.answer}
-				</div>
-			{/each}
-		{:else}
-			<div class="flex justify-center mt-2">
-				<input
-					type="text"
-					bind:value={text_input}
-					class="input"
-				/>
-			</div>
-
-			<div class="flex justify-center">
-				<button
-					type="button"
-					class="btn btn-primary"
-					disabled={!text_input}
-					onclick={() => {
-						selected_answer = text_input;
-						timer_res = '0';
-					}}
-				>
-					{$t('words.submit')}
-				</button>
-			</div>
-		{/if}
-
-	<!-- ORDER -->
-	{:else if question.type === QuizQuestionType.ORDER}
-		<div class="flex flex-col gap-3 px-4 py-6">
-			{#each question.answers as answer, i (answer.id)}
-				<div class="card">
-					<button
-						type="button"
-						class="btn btn-secondary"
-						disabled={i === 0 || order_corrected}
-						onclick={() => {
-							question.answers = swapArrayElements(question.answers, i, i - 1);
-						}}
-					>
-						↑
-					</button>
-
-					<p class="text-center text-base my-2">
-						{answer.answer}
-					</p>
-
-					<button
-						type="button"
-						class="btn btn-secondary"
-						disabled={i === question.answers.length - 1 || order_corrected}
-						onclick={() => {
-							question.answers = swapArrayElements(question.answers, i, i + 1);
-						}}
-					>
-						↓
-					</button>
-				</div>
-			{/each}
-
-			<button
-				class="btn btn-primary"
-				type="button"
-				disabled={timer_res === '0'}
-				onclick={select_complex_answer}
-			>
-				{$t('words.submit')}
-			</button>
-		</div>
-
-	<!-- CHECK -->
-	{:else if question.type === QuizQuestionType.CHECK}
-		<div>
+	{#if is_choice}
+		<div class="grid gap-3 sm:grid-cols-2">
 			{#each question.answers as answer, i}
 				<button
 					type="button"
-					class="answer-btn bg-amber-300 text-black opacity-50"
-					class:opacity-100={check_choice_selected[i]}
-					onclick={() => {
-						check_choice_selected[i] = !check_choice_selected[i];
-					}}
+					class="answer-tile min-h-24 text-left text-xl transition-opacity"
+					style={answer_style(answer.color, i)}
+					class:picked={selected[i]}
+					class:opacity-40={done && question.type !== QuizQuestionType.VOTING && !answer.right}
+					aria-pressed={selected[i]}
+					disabled={done}
+					onclick={() => choose(i)}
 				>
-					{answer.answer}
+					<AnswerShape index={i} class="h-8 w-8" />
+					<span class="min-w-0 flex-1">{answer.answer}</span>
+					{#if done && answer.right}<span>✓ {$t('words.correct')}</span>{/if}
 				</button>
 			{/each}
-
-			<button class="btn btn-secondary" onclick={select_check}>
+		</div>
+		{#if question.type === QuizQuestionType.CHECK && !done}
+			<button
+				type="button"
+				class="btn btn-ink btn-lg self-start"
+				disabled={!selected.some(Boolean)}
+				onclick={check_selection}>{$t('words.submit')}</button
+			>
+		{/if}
+	{:else if question.type === QuizQuestionType.RANGE}
+		{#await import('svelte-range-slider-pips')}
+			<Spinner my_20={false} />
+		{:then c}
+			<div class="flex flex-col gap-6" class:pointer-events-none={done}>
+				<p class="font-display text-center text-6xl font-extrabold tabular-nums">{slider_value[0]}</p>
+				<c.default
+					bind:values={slider_value}
+					min={question.answers.min}
+					max={question.answers.max}
+					pips
+					all="label"
+				/>
+			</div>
+		{/await}
+		{#if !done}
+			<button type="button" class="btn btn-ink btn-lg self-start" onclick={check_range}>
 				{$t('words.submit')}
 			</button>
+		{/if}
+	{:else if question.type === QuizQuestionType.TEXT}
+		<form class="flex flex-wrap items-end gap-3" onsubmit={check_text}>
+			<div class="min-w-0 flex-1 basis-64">
+				<label class="label" for="practice_text">{$t('words.answer')}</label>
+				<input id="practice_text" class="input text-xl" autocomplete="off" disabled={done} bind:value={text_input} />
+			</div>
+			<button type="submit" class="btn btn-ink min-h-12" disabled={!text_input || done}>
+				{$t('words.submit')}
+			</button>
+		</form>
+	{:else if question.type === QuizQuestionType.ORDER}
+		<ol class="flex flex-col gap-3">
+			{#each order as answer, i (answer.id)}
+				<li class="card flex items-center gap-2 p-2 pl-5" animate:flip={{ duration: 200 }}>
+					<span class="text-muted w-6 font-bold">{i + 1}</span>
+					<span class="min-w-0 flex-1 text-xl font-bold">{answer.answer}</span>
+					{#if !done}
+						<button type="button" class="icon-btn" aria-label={$t('design.move_up')} disabled={i === 0} onclick={() => move(i, -1)}><svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg></button>
+						<button type="button" class="icon-btn" aria-label={$t('design.move_down')} disabled={i === order.length - 1} onclick={() => move(i, 1)}><svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l-7 7-7-7" /></svg></button>
+					{/if}
+				</li>
+			{/each}
+		</ol>
+		{#if !done}
+			<button type="button" class="btn btn-ink btn-lg self-start" onclick={check_order}>
+				{$t('words.submit')}
+			</button>
+		{/if}
+	{:else if question.type === QuizQuestionType.SLIDE}
+		{#await import('$lib/play/admin/slide.svelte')}
+			<Spinner my_20={false} />
+		{:then c}
+			<c.default {question} />
+		{/await}
+	{/if}
 
-			{#if timer_res === '0'}
-				<button class="btn btn-primary">
-					{$t('admin_page.get_results')}
-				</button>
+	{#if done && question.type !== QuizQuestionType.SLIDE}
+		<div
+			class="rounded-2xl px-6 py-5 {is_right ? 'bg-[#0f766e] text-white' : 'bg-[#14183a] text-white'}"
+			role="status"
+		>
+			<p class="font-display text-2xl font-bold">
+				{is_right === undefined
+					? $t('design.voted')
+					: is_right
+						? $t('design.correct')
+						: $t('design.wrong')}
+			</p>
+			{#if question.type === QuizQuestionType.TEXT}
+				<p class="mt-1 text-lg">
+					{$t('design.solution')}: {question.answers.map((a) => a.answer).join(', ')}
+				</p>
+			{:else if question.type === QuizQuestionType.RANGE}
+				<p class="mt-1 text-lg">
+					{$t('design.solution')}: {question.answers.min_correct === question.answers.max_correct
+						? question.answers.min_correct
+						: `${question.answers.min_correct} – ${question.answers.max_correct}`}
+				</p>
 			{/if}
 		</div>
 	{/if}
 </div>
+
+<style>
+	.picked {
+		outline: 5px solid var(--text-primary);
+		outline-offset: -5px;
+	}
+</style>

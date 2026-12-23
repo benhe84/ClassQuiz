@@ -9,6 +9,7 @@ SPDX-License-Identifier: MPL-2.0
 	import { socket } from '$lib/socket';
 	import JoinGame from '$lib/play/join.svelte';
 	import type { Answer, Question as QuestionType } from '$lib/quiz_types';
+	import { QuizQuestionType } from '$lib/quiz_types';
 	import ShowTitle from '$lib/play/title.svelte';
 	import Question from '$lib/play/question.svelte';
 	import { navbarVisible } from '$lib/stores.svelte.ts';
@@ -17,6 +18,13 @@ SPDX-License-Identifier: MPL-2.0
 	import KahootResults from '$lib/play/results_kahoot.svelte';
 	import { getLocalization } from '$lib/i18n';
 	import Cookies from 'js-cookie';
+	import { get_foreground_color } from '$lib/helpers';
+	import { onDestroy } from 'svelte';
+
+	onDestroy(() => {
+		navbarVisible.visible = true;
+		footerVisible.visible = true;
+	});
 	
 	footerVisible.visible = false;
 	
@@ -86,6 +94,7 @@ SPDX-License-Identifier: MPL-2.0
 			return;
 		}
 		const data = JSON.parse(cookie_data);
+		username = data.username;
 		socket.emit('rejoin_game', {
 			old_sid: data.sid,
 			username: data.username,
@@ -159,7 +168,13 @@ SPDX-License-Identifier: MPL-2.0
 		solution = data;
 	});
 
-	let bg_color = $derived(gameData ? gameData.background_color : undefined);
+	// Eigene Hintergrundfarbe des Quiz: Schriftfarben passend zum Kontrast mitsetzen
+	let custom_bg = $derived.by(() => {
+		const color = gameData?.background_color;
+		if (!color) return '';
+		const text = get_foreground_color(color) === 'white' ? '#ffffff' : '#14183a';
+		return `--bg: ${color}; --text-primary: ${text}; --text-secondary: ${text}; --text-muted: ${text}; --link: ${text}; color: ${text};`;
+	});
 
 	// The rest
 </script>
@@ -168,41 +183,35 @@ SPDX-License-Identifier: MPL-2.0
 <svelte:head>
 	<title>ClassQuiz - Play</title>
 </svelte:head>
-<div
-	class="min-h-screen min-w-full"
-	style="background: {bg_color ? bg_color : 'transparent'}"
-	class:text-black={bg_color}
->
-	<div>
-		{#if !gameMeta.started && gameData === undefined}
-			<JoinGame bind:game_pin bind:game_mode bind:username />
-		{:else if JSON.stringify(final_results) !== JSON.stringify([null])}
-			<ShowEndScreen bind:data={scores} show_final_results={true} {username} />
-		{:else if gameData !== undefined && question_index === ''}
-			<ShowTitle
-				title={gameData.title}
-				description={gameData.description}
-				cover_image={gameData.cover_image}
-			/>
-		{:else if gameMeta.started && gameData !== undefined && question_index !== '' && answer_results === undefined}
+<div class="bg-base min-h-dvh w-full flex-1" style={custom_bg}>
+	{#if !gameMeta.started && gameData === undefined}
+		<JoinGame bind:game_pin bind:game_mode bind:username />
+	{:else if JSON.stringify(final_results) !== JSON.stringify([null])}
+		<ShowEndScreen bind:data={scores} show_final_results={true} {username} />
+	{:else if gameData !== undefined && question_index === ''}
+		<ShowTitle
+			title={gameData.title}
+			description={gameData.description}
+			cover_image={gameData.cover_image}
+		/>
+	{:else if gameMeta.started && gameData !== undefined && question_index !== '' && answer_results === undefined}
+		{#key unique}
+			<Question bind:game_mode bind:question {question_index} {solution} />
+		{/key}
+	{:else if gameMeta.started && answer_results !== undefined}
+		{#if answer_results === null}
+			<div class="flex min-h-dvh items-center justify-center px-6 text-center">
+				<h1 class="text-4xl font-extrabold">{$t('admin_page.no_answers')}</h1>
+			</div>
+		{:else}
 			{#key unique}
-				<div class="text-black dark:text-black">
-					<Question bind:game_mode bind:question {question_index} {solution} />
-				</div>
+				<KahootResults
+					{username}
+					question_results={answer_results}
+					is_voting={question?.type === QuizQuestionType.VOTING}
+					bind:scores
+				/>
 			{/key}
-		{:else if gameMeta.started && answer_results !== undefined}
-			{#if answer_results === null}
-				<div class="w-full flex justify-center">
-					<h1 class="text-3xl">{$t('admin_page.no_answers')}</h1>
-				</div>
-			{:else}
-				<div>
-					<h2 class="text-center text-3xl mb-8">{$t('words.result', { count: 2 })}</h2>
-				</div>
-				{#key unique}
-					<KahootResults {username} question_results={answer_results} bind:scores />
-				{/key}
-			{/if}
 		{/if}
-	</div>
+	{/if}
 </div>

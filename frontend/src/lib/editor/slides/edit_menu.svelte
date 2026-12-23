@@ -75,11 +75,11 @@ SPDX-License-Identifier: MPL-2.0
 	});
 </script>
 
-<div class="flex flex-row justify-evenly z-40">
+<div class="flex flex-row justify-center gap-2 z-40">
 	<div>
 		<button
 			type="button"
-			class="disabled:opacity-50 transition"
+			class="icon-btn"
 			disabled={!(
 				available_modifiers.includes('fill_color') ||
 				available_modifiers.includes('text_color')
@@ -108,7 +108,7 @@ SPDX-License-Identifier: MPL-2.0
 		</button>
 		{#if opened_dropdown === 'color'}
 			<div
-				class="bg-white m-auto rounded-lg shadow-lg p-4 dark:bg-gray-600 h-fit gap-2 w-fit auto-cols-min flex absolute z-40"
+				class="bg-surface border-base border rounded-xl p-4 shadow-[0_8px_24px_var(--shadow)] m-auto h-fit gap-2 w-fit auto-cols-min flex absolute z-40"
 				transition:fade|global={{ duration: 100 }}
 			>
 				<input type="color" onchange={change_color} />
@@ -118,7 +118,7 @@ SPDX-License-Identifier: MPL-2.0
 	<div>
 		<button
 			type="button"
-			class="disabled:opacity-50 transition"
+			class="icon-btn"
 			onclick={() => {
 				toggle_switch('font_size');
 			}}
@@ -144,7 +144,7 @@ SPDX-License-Identifier: MPL-2.0
 		</button>
 		{#if opened_dropdown === 'font_size'}
 			<div
-				class="bg-white m-auto rounded-lg shadow-lg p-4 dark:bg-gray-600 h-fit gap-2 w-fit auto-cols-min flex absolute z-40"
+				class="bg-surface border-base border rounded-xl p-4 shadow-[0_8px_24px_var(--shadow)] m-auto h-fit gap-2 w-fit auto-cols-min flex absolute z-40"
 				transition:fade|global={{ duration: 100 }}
 			>
 				<input
@@ -160,7 +160,7 @@ SPDX-License-Identifier: MPL-2.0
 	<div class="flex flex-row gap-2">
 		<button
 			type="button"
-			class="disabled:opacity-50 transition"
+			class="icon-btn"
 			onclick={() => {
 				selected_el.update({ zIndex: selected_el.node.getZIndex() + 1 });
 			}}
@@ -186,7 +186,7 @@ SPDX-License-Identifier: MPL-2.0
 		</button>
 		<button
 			type="button"
-			class="disabled:opacity-50 transition"
+			class="icon-btn"
 			onclick={() => {
 				selected_el.update({ zIndex: selected_el.node.getZIndex() - 1 });
 			}}

@@ -14,49 +14,46 @@
 	let { data }: Props = $props();
 </script>
 
-<div class="min-h-screen w-full bg-base p-6">
-	<div class="mx-auto max-w-6xl">
-		<!-- HEADER -->
-		<div class="mb-6">
-			<h1 class="text-2xl font-bold text-base">{data.results.title}</h1>
-			<p class="mt-1 text-sm text-muted">
-				{new Date(data.results.timestamp).toLocaleString()}
-			</p>
-		</div>
+<svelte:head>
+	<title>ClassQuiz - {$t('words.results')}</title>
+</svelte:head>
 
-		<div class="flex flex-col gap-6">
-			<!-- ÜBERSICHT -->
-			<section class="card">
-				<h2 class="mb-4 text-lg font-bold text-base">{$t('words.overview')}</h2>
-				<GeneralOverview
-					scores={data.results.player_scores}
-					title={data.results.title}
-					timestamp={data.results.timestamp}
-				/>
-			</section>
-
-			<!-- SPIELENDE PERSONEN -->
-			<section class="card">
-				<h2 class="mb-4 text-lg font-bold text-base">
-					{$t('words.player', { count: 2 })}
-				</h2>
-				<PlayerOverview
-					custom_field={data.results.custom_field_data}
-					scores={data.results.player_scores}
-					answers={data.results.answers}
-				/>
-			</section>
-
-			<!-- FRAGEN -->
-			<section class="card">
-				<h2 class="mb-4 text-lg font-bold text-base">
-					{$t('words.question', { count: 2 })}
-				</h2>
-				<QuestionOverview
-					questions={data.results.questions}
-					answers={data.results.answers}
-				/>
-			</section>
-		</div>
+{#if data.results === undefined}
+	<div class="page page-narrow empty my-auto">
+		<h1 class="page-title">{$t('design.no_result')}</h1>
+		<a href="/results" class="btn btn-primary">{$t('words.results')}</a>
 	</div>
-</div>
+{:else}
+	<div class="page flex flex-col gap-12">
+		<header>
+			<a href="/results" class="link">{$t('words.results')}</a>
+			<h1 class="page-title mt-2">{@html data.results.title}</h1>
+			<p class="text-secondary mt-1">
+				{new Date(data.results.timestamp).toLocaleString([], {
+					dateStyle: 'long',
+					timeStyle: 'short'
+				})}
+			</p>
+		</header>
+
+		<GeneralOverview
+			scores={data.results.player_scores}
+			questions={data.results.questions}
+			answers={data.results.answers}
+		/>
+
+		<section class="flex flex-col gap-4">
+			<h2 class="section-title">{$t('words.player', { count: 2 })}</h2>
+			<PlayerOverview
+				custom_field={data.results.custom_field_data ?? {}}
+				scores={data.results.player_scores}
+				answers={data.results.answers}
+			/>
+		</section>
+
+		<section class="flex flex-col gap-4">
+			<h2 class="section-title">{$t('words.question', { count: 2 })}</h2>
+			<QuestionOverview questions={data.results.questions} answers={data.results.answers} />
+		</section>
+	</div>
+{/if}

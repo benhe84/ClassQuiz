@@ -82,105 +82,90 @@ SPDX-License-Identifier: MPL-2.0
 </svelte:head>
 
 {#if loading}
-	<div class="flex justify-center py-20"><Spinner /></div>
+	<Spinner />
 {:else if user}
-	<div class="max-w-4xl mx-auto w-full px-4 py-8 flex flex-col gap-6">
-
-		<!-- Profil -->
-		<div class="card flex flex-col md:flex-row gap-6 items-start">
-			<div class="flex flex-col items-center gap-3">
-				<img class="rounded-xl w-28 h-28 object-cover" src="/api/v1/users/avatar" alt="Avatar"/>
-				<a href="/account/settings/avatar" class="btn btn-primary text-xs">
-					{$t('settings_page.change_avatar')}
-				</a>
+	<div class="page page-narrow flex flex-col gap-10">
+		<header class="flex flex-wrap items-center gap-5">
+			<img class="bg-surface-2 h-24 w-24 rounded-2xl object-cover" src="/api/v1/users/avatar" alt="" />
+			<div class="min-w-0 flex-1">
+				<h1 class="page-title truncate">{user.username}</h1>
+				<p class="text-secondary truncate">{user.email}</p>
 			</div>
-			<div class="flex-1">
-				<h1 class="text-2xl font-bold mb-1">{user.username}</h1>
-				<p class="text-sm mb-4" style="color:var(--text-secondary);">{user.email}</p>
-				<div class="flex flex-wrap gap-2">
-					<a href="/account/settings/security" class="btn" style="background-color:var(--surface); color:var(--text-primary); border:1px solid var(--border);">
-						{$t('settings_page.security_settings')}
-					</a>
-					<a href="/account/controllers" class="btn" style="background-color:var(--surface); color:var(--text-primary); border:1px solid var(--border);">
-						ClassQuiz-Controller
-					</a>
-					<a href="/user/{user.id}" class="btn" style="background-color:var(--surface); color:var(--text-primary); border:1px solid var(--border);">
-						Öffentliches Profil
-					</a>
-				</div>
-			</div>
-		</div>
+		</header>
 
-		<!-- Passwort ändern -->
-		<div class="card">
-			<h2 class="label mb-4">Passwort ändern</h2>
-			<form onsubmit={changePassword} class="flex flex-col md:flex-row gap-3 items-end flex-wrap">
-				<div class="flex flex-col gap-1">
-					<label class="label">{$t('settings_page.old_password')}</label>
-					<input type="password" bind:value={changePasswordData.oldPassword} class="input w-48"/>
+		<nav class="flex flex-wrap gap-2.5" aria-label={$t('words.settings')}>
+			<a href="/account/settings/security" class="btn btn-secondary">{$t('settings_page.security_settings')}</a>
+			<a href="/account/settings/avatar" class="btn btn-secondary">{$t('settings_page.change_avatar')}</a>
+			<a href="/user/{user.id}" class="btn btn-secondary">{$t('design.public_profile')}</a>
+			<a href="/account/controllers" class="btn btn-secondary">Controller</a>
+		</nav>
+
+		<section class="flex flex-col gap-4">
+			<h2 class="section-title">{$t('design.change_password')}</h2>
+			<form onsubmit={changePassword} class="card grid gap-5 sm:grid-cols-2">
+				<div class="sm:col-span-2 sm:max-w-[calc(50%-0.625rem)]">
+					<label class="label" for="old_pw">{$t('settings_page.old_password')}</label>
+					<input id="old_pw" type="password" autocomplete="current-password" bind:value={changePasswordData.oldPassword} class="input" />
 				</div>
-				<div class="flex flex-col gap-1">
-					<label class="label">{$t('settings_page.new_password')}</label>
-					<input type="password" bind:value={changePasswordData.newPassword} class="input w-48"/>
+				<div>
+					<label class="label" for="new_pw">{$t('settings_page.new_password')}</label>
+					<input id="new_pw" type="password" autocomplete="new-password" bind:value={changePasswordData.newPassword} class="input" />
 				</div>
-				<div class="flex flex-col gap-1">
-					<label class="label">{$t('settings_page.repeat_password')}</label>
-					<input type="password" bind:value={changePasswordData.newPasswordConfirm} class="input w-48"/>
+				<div>
+					<label class="label" for="new_pw2">{$t('settings_page.repeat_password')}</label>
+					<input id="new_pw2" type="password" autocomplete="new-password" bind:value={changePasswordData.newPasswordConfirm} class="input" />
 				</div>
-				<button type="submit" disabled={!passwordChangeDataValid} class="btn btn-primary">
-					{$t('settings_page.change_password_submit')}
-				</button>
+				<div class="flex flex-wrap items-center justify-between gap-4 sm:col-span-2">
+					<p class="text-secondary">{$t('design.pw_rule')}</p>
+					<button type="submit" disabled={!passwordChangeDataValid} class="btn btn-primary">
+						{$t('settings_page.change_password_submit')}
+					</button>
+				</div>
 			</form>
-		</div>
+		</section>
 
-		<!-- API-Schlüssel -->
-		<div class="card">
-			<div class="flex items-center justify-between mb-4">
-				<h2 class="label">API-Schlüssel</h2>
-				<button onclick={add_api_key} class="btn btn-primary text-xs">+ Hinzufügen</button>
-			</div>
-			{#if api_keys.length > 0}
-				<div class="flex flex-col gap-2">
-					{#each api_keys as key}
-						<div class="flex items-center justify-between rounded-lg px-3 py-2" style="background-color:var(--bg); border:1px solid var(--border);">
-							<code class="text-xs" style="color:var(--text-secondary);">{key.key}</code>
-							<button onclick={() => delete_api_key(key.key)} class="btn btn-danger text-xs">
-								{$t('words.delete')}
-							</button>
-						</div>
-					{/each}
-				</div>
-			{:else}
-				<p class="text-sm" style="color:var(--text-secondary);">Keine API-Schlüssel vorhanden.</p>
-			{/if}
-		</div>
-
-		<!-- Sitzungen -->
-		<div class="card">
-			<h2 class="label mb-4">Aktive Sitzungen</h2>
-			<div class="flex flex-col gap-2">
+		<section class="flex flex-col gap-4">
+			<h2 class="section-title">{$t('design.sessions')}</h2>
+			<ul class="card divide-line divide-y p-0">
 				{#each sessions as session}
-					<div class="flex flex-col md:flex-row md:items-center justify-between rounded-lg px-4 py-3 gap-2"
-						style="background-color:var(--bg); border:1px solid {session.id === this_session?.id ? 'var(--success)' : 'var(--border)'};">
-						<div class="flex flex-col gap-0.5">
-							<p class="text-sm font-medium">{getFormattedUserAgent(session.user_agent)}</p>
-							<p class="text-xs" style="color:var(--text-secondary);">
-								Erstellt: {formatDate(session.created_at)} · Zuletzt: {formatDate(session.last_seen)}
+					<li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+						<div class="min-w-0 flex-1 basis-64">
+							<p class="font-bold">{getFormattedUserAgent(session.user_agent)}</p>
+							<p class="text-secondary text-[0.9375rem]">
+								{$t('design.last_seen')}: {formatDate(session.last_seen)}
 							</p>
 						</div>
-						<div class="flex items-center gap-3">
-							{#if session.id === this_session?.id}
-								<span class="text-xs px-2 py-0.5 rounded-full" style="background-color:color-mix(in srgb, var(--success) 20%, transparent); color:var(--success);">
-									Aktuelle Sitzung
-								</span>
-							{/if}
-							<button onclick={() => deleteSession(session.id)} class="btn btn-danger text-xs">
+						{#if session.id === this_session?.id}
+							<span class="text-success font-bold">{$t('design.this_device')}</span>
+						{:else}
+							<button onclick={() => deleteSession(session.id)} class="btn btn-danger">
+								{$t('words.logout')}
+							</button>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</section>
+
+		<section class="flex flex-col gap-4">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<h2 class="section-title">{$t('design.api_keys')}</h2>
+				<button onclick={add_api_key} class="btn btn-secondary">{$t('design.add')}</button>
+			</div>
+			{#if api_keys.length > 0}
+				<ul class="card divide-line divide-y p-0">
+					{#each api_keys as key}
+						<li class="flex items-center justify-between gap-4 px-5 py-3">
+							<code class="min-w-0 text-[0.9375rem] break-all">{key.key}</code>
+							<button onclick={() => delete_api_key(key.key)} class="btn btn-danger">
 								{$t('words.delete')}
 							</button>
-						</div>
-					</div>
-				{/each}
-			</div>
-		</div>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="text-secondary">{$t('design.no_keys')}</p>
+			{/if}
+		</section>
 	</div>
 {/if}

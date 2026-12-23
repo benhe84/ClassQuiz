@@ -16,6 +16,9 @@ SPDX-License-Identifier: MPL-2.0
 	import EditMenu from './slides/edit_menu.svelte';
 	import type { Konva, ShapeModel } from 'pikaso';
 	import { browser } from '$app/environment';
+	import { getLocalization } from '$lib/i18n';
+
+	const { t } = getLocalization();
 
 	interface Props {
 		data?: Question;
@@ -144,8 +147,8 @@ SPDX-License-Identifier: MPL-2.0
 						},*/
 			selection: {
 				transformer: {
-					borderStroke: darkMode ? '#fff' : '#000000',
-					anchorStroke: darkMode ? '#fff' : '#000000'
+					borderStroke: '#000000',
+					anchorStroke: '#000000'
 				}
 			}
 			/*			selection: {
@@ -173,15 +176,16 @@ SPDX-License-Identifier: MPL-2.0
 	});
 </script>
 
-<div class="flex h-full relative w-full" bind:this={main_el}>
+<div class="relative flex h-[65vh] min-h-96 w-full pt-15" bind:this={main_el}>
 	<div class="absolute top-0 left-0 grid grid-cols-6 w-full">
 		<div class="flex flex-col pl-2 rounded-t-lg z-40 pt-2">
 			<button
-				class="mr-auto"
+				class="icon-btn mr-auto"
 				onclick={() => {
 					settings_menu_open = !settings_menu_open;
 				}}
 				type="button"
+				aria-label={$t('words.settings')}
 			>
 				<svg
 					class="w-6 h-6"
@@ -217,12 +221,13 @@ SPDX-License-Identifier: MPL-2.0
 
 		<div class="flex flex-col pr-2 rounded-t-lg z-40 pt-2">
 			<button
-				class="ml-auto"
+				class="icon-btn ml-auto"
 				onclick={() => {
 					selected_element = selected_element === null ? undefined : null;
 				}}
 				type="button"
-				class:add-button={selected_element === null}
+				aria-label={$t('design.add')}
+				class:bg-surface-2={selected_element === null}
 			>
 				<svg
 					class="w-6 h-6"
@@ -246,5 +251,5 @@ SPDX-License-Identifier: MPL-2.0
 			{/if}
 		</div>
 	</div>
-	<div bind:this={canvas_el} class="w-full h-full block"></div>
+	<div bind:this={canvas_el} class="block h-full w-full bg-white"></div>
 </div>

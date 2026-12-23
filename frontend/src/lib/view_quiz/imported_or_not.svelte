@@ -21,7 +21,7 @@ SPDX-License-Identifier: MPL-2.0
 
 {#if imported === true}
 	<svg
-		class="w-6 h-6 inline-block h-8 w-8 align-middle"
+		class="inline-block h-6 w-6 align-middle"
 		fill="none"
 		stroke="currentColor"
 		viewBox="0 0 24 24"
@@ -37,7 +37,7 @@ SPDX-License-Identifier: MPL-2.0
 	</svg>
 {:else if imported === false}
 	<svg
-		class="w-6 h-6 inline-block h-8 w-8 align-middle"
+		class="inline-block h-6 w-6 align-middle"
 		fill="none"
 		stroke="currentColor"
 		viewBox="0 0 24 24"
@@ -53,7 +53,7 @@ SPDX-License-Identifier: MPL-2.0
 	</svg>
 {:else}
 	<svg
-		class="w-6 h-6 inline-block h-8 w-8 align-middle"
+		class="inline-block h-6 w-6 align-middle"
 		fill="none"
 		stroke="currentColor"
 		viewBox="0 0 24 24"

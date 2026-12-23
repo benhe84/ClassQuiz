@@ -11,7 +11,8 @@ SPDX-License-Identifier: MPL-2.0
 	import SomeAdminScreen from '$lib/admin.svelte';
 	import GameNotStarted from '$lib/play/admin/game_not_started.svelte';
 	import { browser } from '$app/environment';
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
+	import Spinner from '$lib/Spinner.svelte';
 	import FinalResults from '$lib/play/admin/final_results.svelte';
 	import { page } from '$app/state';
 	import { SocketGameControls } from '$lib/play/admin/socket_game_controls.ts';
@@ -22,6 +23,10 @@ SPDX-License-Identifier: MPL-2.0
 
 	footerVisible.visible = false;
 	navbarVisible.visible = false;
+	onDestroy(() => {
+		navbarVisible.visible = true;
+		footerVisible.visible = true;
+	});
 
 	const { t } = getLocalization();
 
@@ -90,10 +95,6 @@ SPDX-License-Identifier: MPL-2.0
 	let { data }: Props = $props();
 	let game_mode = $state();
 	let { auto_connect, game_token } = $state(data);
-	let show_final_results = $derived(
-		game_state.game_started &&
-			game_state.selected_question === game_state.quiz_data?.questions?.length
-	);
 	const game_pin = data.game_pin;
 
 	let errorMessage = $state('');
@@ -105,7 +106,10 @@ SPDX-License-Identifier: MPL-2.0
 
 	const socket_game_controls = new SocketGameControls(socket);
 	let game_state = $state(new GameState(game_token));
-
+	let show_final_results = $derived(
+		game_state.game_started &&
+			JSON.stringify(game_state.final_results) !== JSON.stringify([null])
+	);
 	const connect = async () => {
 		socket.emit('register_as_admin', { game_pin, game_id: game_token });
 
@@ -183,36 +187,43 @@ SPDX-License-Identifier: MPL-2.0
 
 <svelte:window onbeforeunload={confirmUnload} />
 
-<div class="min-h-screen min-w-full">
+<svelte:head>
+	<title>ClassQuiz - {$t('words.game_pin')} {game_pin}</title>
+</svelte:head>
+
+<div class="stage dark flex min-h-dvh w-full flex-1 flex-col">
 	{#if show_final_results}
 		{#if game_state.control_visible}
-			<div class="fixed top-4 right-4 z-50 flex flex-col gap-2">
+			<div class="fixed top-4 right-4 z-50 flex flex-wrap justify-end gap-2.5">
 				{#if export_token === undefined}
-					<button on:click={request_answer_export}> Export anfordern </button>
+					<button onclick={request_answer_export} class="btn btn-secondary">
+						{$t('admin_page.request_export_results')}
+					</button>
 				{:else}
 					<a
+						class="btn btn-secondary"
 						href="/api/v1/quiz/export_data/{export_token}?ts={Date.now()}&game_pin={game_pin}"
 						target="_blank"
 					>
-						Download Export
+						{$t('admin_page.download_export_results')}
 					</a>
 				{/if}
-
-				<button on:click={save_quiz} disabled={results_saved}>
-					{results_saved ? 'Gespeichert' : 'Speichern'}
+				<button onclick={save_quiz} disabled={results_saved} class="btn btn-ink">
+					{results_saved ? `✓ ${$t('design.saved')}` : $t('admin_page.save_results')}
 				</button>
 			</div>
 		{/if}
 
 		<FinalResults bind:data={game_state.player_scores} {show_final_results} />
-	{/if}
-
-	{#if !success}
-		{#if errorMessage}
-			<div class="flex min-h-screen items-center justify-center">
+	{:else if !success}
+		<div class="m-auto flex flex-col items-center gap-4 text-xl">
+			{#if errorMessage}
 				{errorMessage}
-			</div>
-		{/if}
+			{:else}
+				<Spinner my_20={false} />
+				<p>{$t('design.connecting')}</p>
+			{/if}
+		</div>
 	{:else if !game_state.game_started}
 		<GameNotStarted
 			{game_pin}

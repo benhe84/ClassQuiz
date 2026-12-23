@@ -11,10 +11,10 @@
 	import RatingComponent from '$lib/view_quiz/RatingComponent.svelte';
 	import { page } from '$app/state';
 	import ModComponent from './ModComponent.svelte';
-	import { get_foreground_color } from '$lib/helpers.ts';
+	import { answer_style } from '$lib/answer_style';
+	import AnswerShape from '$lib/components/AnswerShape.svelte';
+	import QuizCover from '$lib/components/QuizCover.svelte';
 	import { fade } from 'svelte/transition';
-
-	const default_colors = ['#6366F1', '#EC4899', '#F59E0B', '#10B981'];
 
 	const tippy = createTippy({
 		arrow: true,
@@ -42,13 +42,13 @@
 	let { quiz, logged_in } = $state(data);
 
 	const type_labels: Record<string, string> = {
-		ABCD: 'Multiple Choice',
-		CHECK: 'Multiple Select',
-		VOTING: 'Abstimmung',
-		TEXT: 'Freitext',
-		RANGE: 'Bereich',
-		ORDER: 'Reihenfolge',
-		SLIDE: 'Folie'
+		ABCD: $t('words.multiple_choice'),
+		CHECK: $t('words.check_choice'),
+		VOTING: $t('words.voting'),
+		TEXT: $t('words.text'),
+		RANGE: $t('words.range'),
+		ORDER: $t('words.order'),
+		SLIDE: $t('words.slide')
 	};
 </script>
 
@@ -56,431 +56,175 @@
 	<title>ClassQuiz - {quiz.title}</title>
 </svelte:head>
 
-<div class="view-page">
-	<div class="mx-auto max-w-6xl">
-		<div class="flex flex-col gap-6">
-			<!-- Header -->
-			<section class="card">
-				<h1 class="mb-4 text-lg font-bold text-base">{@html quiz.title}</h1>
-				<div class="w-full">
-					<div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
-						{#if quiz.cover_image}
-						<div class="rounded-xl bg-surface-2 p-4 text-center">
-							<img src="/api/v1/storage/download/{quiz.cover_image}" alt="Cover" class="max-h-48 w-auto rounded-2xl border object-contain shadow-lg" style="border-color:var(--border);" />
-						</div>
-						{/if}
-						
-						<div class="rounded-xl bg-surface-2 p-4 text-center">
-							{#if quiz.description}<p class="text-xs font-semibold uppercase tracking-wider text-muted">{@html quiz.description}</p>{/if}
-							<p class="mt-2 text-3xl font-bold text-primary">{$t('view_quiz_page.made_by')} <a href="/user/{quiz.user_id.id}" class="view-author-link">@{quiz.user_id.username}</a></p>
-						</div>	
-						<div class="rounded-xl bg-surface-2 p-4 text-center">
-							<RatingComponent bind:quiz />
-								{#if mod_view}
-									<ModComponent quiz_id={quiz.id} />
-								{/if}
-								<div class="flex justify-center mt-3">
-								<ImportedOrNot imported={quiz.imported_from_kahoot} />
-							</div>
-						</div>
-					</div>
-					
+<div class="page flex flex-col gap-9">
+	<section class="card overflow-hidden p-0">
+		<div class="flex flex-col md:flex-row">
+			<QuizCover
+				id={quiz.id}
+				cover_image={quiz.cover_image}
+				class="h-40 md:h-auto md:min-h-64 md:w-80 md:shrink-0"
+			/>
+			<div class="flex min-w-0 flex-1 flex-col gap-5 p-6 sm:p-8">
+				<div class="flex flex-col gap-2">
+					<h1 class="page-title">{@html quiz.title}</h1>
+					{#if quiz.description}
+						<p class="text-secondary text-lg">{@html quiz.description}</p>
+					{/if}
+					<p class="text-secondary flex flex-wrap items-center gap-x-2">
+						{$t('view_quiz_page.made_by')}
+						<a href="/user/{quiz.user_id.id}" class="link">@{quiz.user_id.username}</a>
+						<ImportedOrNot imported={quiz.imported_from_kahoot} />
+					</p>
 				</div>
-			<section>
-					
-			<!-- Aktionen -->
-			<section class="card">
-				<h2 class="mb-4 text-lg font-bold text-base">Aktionen</h2>
-				<div class="w-full">
-					<div class="overflow-hidden rounded-xl border border-base">
-					<!-- Spiel starten -->
-						{#if logged_in}
-					<button
-						onclick={() => (start_game = quiz.id)}
-						class="view-btn view-btn-primary"
-					>
-						<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-							<path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-						</svg>
-						{$t('words.start') ?? 'Starten'}
-					</button>
-				{:else}
-					<div use:tippy={{ content: $t('view_quiz_page.tooltips.start_game') }}>
-						<button disabled class="view-btn view-btn-primary" style="opacity:0.4;cursor:not-allowed;">
-							<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-								<path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-							</svg>
-							Starten
+
+				<RatingComponent bind:quiz />
+
+				<div class="mt-auto flex flex-wrap gap-2.5">
+					{#if logged_in}
+						<button onclick={() => (start_game = quiz.id)} class="btn btn-primary btn-lg">
+							{$t('start_game.start_game')}
 						</button>
-					</div>
-				{/if}
-				<!-- Üben -->
-				<a href="/practice?quiz_id={quiz.id}" class="view-btn view-btn-secondary">
-					<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-					</svg>
-					{$t('words.practice')}
-				</a>
-
-				<!-- Download -->
-				{#if logged_in}
-					<button onclick={() => (download_id = quiz.id)} class="view-btn view-btn-secondary">
-						<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-						</svg>
-						{$t('words.download')}
-					</button>
-				{/if}
-
-				<!-- Kahoot -->
-				{#if quiz.imported_from_kahoot && quiz.kahoot_id}
-					
-					<a	href="https://create.kahoot.it/details/{quiz.kahoot_id}"
-						target="_blank"
-						class="view-btn view-btn-secondary"
-					>
-						<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-						</svg>
-						{$t('view_quiz_page.view_on_kahoot')}
+					{:else}
+						<span use:tippy={{ content: $t('view_quiz_page.tooltips.start_game') }}>
+							<button disabled class="btn btn-primary btn-lg">
+								{$t('start_game.start_game')}
+							</button>
+						</span>
+					{/if}
+					<a href="/practice?quiz_id={quiz.id}" class="btn btn-secondary btn-lg">
+						{$t('words.practice')}
 					</a>
-				{/if}
-					</div>
-				</div>
-							<div class="flex justify-center mt-4">
-				
-				<a	href="mailto:report@mawoka.eu?subject=Report quiz {quiz.id}"
-					class="text-xs underline"
-					style="color:var(--text-secondary);"
-				>
-					{$t('words.report')}
-				</a>
-			</div>
-			</section>
-			<!-- Fragen -->
-			<section class="card">
-			<div class="flex items-center justify-between mb-5">
-				<h2 class="text-lg font-bold" style="color:var(--text-primary);">Fragen</h2>
-				<span class="questions-count">{quiz.questions.length}</span>
-			</div>
-
-			<div class="flex flex-col gap-2">
-				{#each quiz.questions as question, i}
-					<div class="question-item">
-
-						<!-- Frage-Header -->
+					{#if logged_in}
 						<button
-							type="button"
-							class="question-header"
-							onclick={() => open_question = open_question === i ? null : i}
+							onclick={() => (download_id = quiz.id)}
+							class="btn btn-secondary btn-lg"
 						>
-							<span class="question-number">{i + 1}</span>
-
-							<span class="question-text">
-								{@html question.question}
-							</span>
-
-							<div class="question-meta">
-								<span class="meta-badge">
-									<svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-										<path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-									</svg>
-									{question.time}s
-								</span>
-								<span class="meta-badge">
-									{type_labels[String(question.type)] ?? question.type}
-								</span>
-							</div>
-
-							<svg
-								class="question-chevron"
-								style="transform:rotate({open_question === i ? 180 : 0}deg)"
-								fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
-							>
-								<path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-							</svg>
+							{$t('words.download')}
 						</button>
-
-						<!-- Antworten -->
-						{#if open_question === i}
-							<div class="question-body" transition:fade={{ duration: 120 }}>
-
-								{#if question.image}
-									<div class="flex justify-center mb-4">
-										<MediaComponent
-											src={question.image}
-											muted={true}
-											css_classes="max-h-48 rounded-xl object-contain"
-										/>
-									</div>
-								{/if}
-
-								{#if question.type === QuizQuestionType.ABCD || question.type === QuizQuestionType.CHECK || question.type === undefined}
-									<div class="grid grid-cols-2 gap-2">
-										{#each question.answers as a, idx}
-											<div
-												class="answer-tile"
-												style="background-color:{a.color ?? default_colors[idx % 4]}; color:{get_foreground_color(a.color ?? default_colors[idx % 4])};"
-											>
-												<span>{a.answer}</span>
-												{#if a.right && question.type !== QuizQuestionType.VOTING}
-													<span class="answer-correct">✓</span>
-												{/if}
-											</div>
-										{/each}
-									</div>
-
-								{:else if question.type === QuizQuestionType.RANGE}
-									<div class="range-info">
-										<p>Richtig: <strong>{question.answers.min_correct} – {question.answers.max_correct}</strong></p>
-										<p style="color:var(--text-secondary);">Bereich: {question.answers.min} – {question.answers.max}</p>
-									</div>
-
-								{:else if question.type === QuizQuestionType.ORDER}
-									<ul class="flex flex-col gap-2">
-										{#each question.answers as a, idx}
-											<li class="order-item">
-												<span class="order-number">{idx + 1}</span>
-												<span>{a.answer}</span>
-											</li>
-										{/each}
-									</ul>
-
-								{:else if question.type === QuizQuestionType.VOTING || question.type === QuizQuestionType.TEXT}
-									<div class="grid grid-cols-2 gap-2">
-										{#each question.answers as a, idx}
-											<div class="answer-tile-neutral">{a.answer}</div>
-										{/each}
-									</div>
-
-								{:else if question.type === QuizQuestionType.SLIDE}
-									{#await import('$lib/play/admin/slide.svelte')}
-										<Spinner my_20={false} />
-									{:then c}
-										<div class="max-h-64 overflow-hidden rounded-xl">
-											<c.default question={quiz.questions[i]} />
-										</div>
-									{/await}
-								{/if}
-
-							</div>
-						{/if}
-					</div>
-				{/each}
-			</div>		
+					{/if}
+					{#if quiz.imported_from_kahoot && quiz.kahoot_id}
+						<a
+							href="https://create.kahoot.it/details/{quiz.kahoot_id}"
+							target="_blank"
+							rel="noopener"
+							class="btn btn-secondary btn-lg"
+						>
+							{$t('view_quiz_page.view_on_kahoot')}
+						</a>
+					{/if}
+				</div>
+			</div>
 		</div>
-	</div>
+	</section>
+
+	{#if mod_view}
+		<ModComponent quiz_id={quiz.id} />
+	{/if}
+
+	<section class="flex flex-col gap-4">
+		<h2 class="section-title">
+			{quiz.questions.length}
+			{$t('words.question', { count: quiz.questions.length })}
+		</h2>
+
+		<ol class="card divide-line divide-y overflow-hidden p-0">
+			{#each quiz.questions as question, i}
+				<li>
+					<button
+						type="button"
+						class="hover:bg-surface-2 flex min-h-16 w-full items-center gap-4 px-5 py-3 text-left transition"
+						aria-expanded={open_question === i}
+						onclick={() => (open_question = open_question === i ? null : i)}
+					>
+						<span class="text-muted w-6 shrink-0 font-bold">{i + 1}</span>
+						<span class="min-w-0 flex-1 text-lg font-semibold">{@html question.question}</span>
+						<span class="hidden shrink-0 gap-2 sm:flex">
+							<span class="chip">{type_labels[String(question.type)] ?? question.type}</span>
+							<span class="chip">{question.time} s</span>
+						</span>
+						<svg
+							class="text-muted h-5 w-5 shrink-0 transition-transform"
+							class:rotate-180={open_question === i}
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2.5"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							viewBox="0 0 24 24"
+							aria-hidden="true"
+						>
+							<path d="M19 9l-7 7-7-7" />
+						</svg>
+					</button>
+
+					{#if open_question === i}
+						<div class="px-5 pt-1 pb-6 sm:pl-15" transition:fade={{ duration: 120 }}>
+							{#if question.image}
+								<div class="mb-4 flex">
+									<MediaComponent
+										src={question.image}
+										muted={true}
+										css_classes="max-h-56 rounded-xl object-contain"
+									/>
+								</div>
+							{/if}
+
+							{#if question.type === QuizQuestionType.ABCD || question.type === QuizQuestionType.CHECK || question.type === undefined}
+								<div class="grid gap-3 sm:grid-cols-2">
+									{#each question.answers as a, idx}
+										<div class="answer-tile" style={answer_style(a.color, idx)}>
+											<AnswerShape index={idx} />
+											<span class="min-w-0 flex-1">{a.answer}</span>
+											{#if a.right}<span>✓ {$t('words.correct')}</span>{/if}
+										</div>
+									{/each}
+								</div>
+							{:else if question.type === QuizQuestionType.RANGE}
+								<p class="text-lg">
+									{$t('words.correct')}:
+									<strong>{question.answers.min_correct} – {question.answers.max_correct}</strong>
+								</p>
+								<p class="text-secondary">
+									{$t('words.range')}: {question.answers.min} – {question.answers.max}
+								</p>
+							{:else if question.type === QuizQuestionType.ORDER}
+								<ol class="flex flex-col gap-2">
+									{#each question.answers as a, idx}
+										<li class="bg-surface-2 flex gap-3 rounded-xl px-4 py-3 font-semibold">
+											<span class="text-muted">{idx + 1}</span>{a.answer}
+										</li>
+									{/each}
+								</ol>
+							{:else if question.type === QuizQuestionType.VOTING || question.type === QuizQuestionType.TEXT}
+								<ul class="grid gap-2 sm:grid-cols-2">
+									{#each question.answers as a}
+										<li class="bg-surface-2 rounded-xl px-4 py-3 font-semibold">{a.answer}</li>
+									{/each}
+								</ul>
+							{:else if question.type === QuizQuestionType.SLIDE}
+								{#await import('$lib/play/admin/slide.svelte')}
+									<Spinner my_20={false} />
+								{:then c}
+									<div class="max-h-64 overflow-hidden rounded-xl">
+										<c.default question={quiz.questions[i]} />
+									</div>
+								{/await}
+							{/if}
+						</div>
+					{/if}
+				</li>
+			{/each}
+		</ol>
+	</section>
+
+	<p>
+		<a href="mailto:report@mawoka.eu?subject=Report quiz {quiz.id}" class="link">
+			{$t('words.report')}
+		</a>
+	</p>
 </div>
 
 {#if start_game !== null}
 	<StartGamePopup bind:quiz_id={start_game} />
 {/if}
 <DownloadQuiz bind:quiz_id={download_id} />
-
-<style>
-	.view-page {
-		min-height: 100vh;
-		background-color: var(--bg);
-		padding: 2rem 1rem;
-	}
-	.view-inner {
-		max-width: 48rem;
-		margin: 0 auto;
-		display: flex;
-		flex-direction: column;
-		gap: 1.5rem;
-	}
-	.view-header {
-		text-align: center;
-	}
-	.view-title {
-		font-size: 1.875rem;
-		font-weight: 700;
-		color: var(--text-primary);
-		margin-bottom: 0.5rem;
-	}
-	.view-desc {
-		color: var(--text-secondary);
-		margin-bottom: 0.5rem;
-	}
-	.view-author {
-		font-size: 0.875rem;
-		color: var(--text-secondary);
-		margin-top: 0.5rem;
-	}
-	.view-author-link {
-		color: var(--primary);
-		text-decoration: underline;
-	}
-	.view-author-link:hover { color: var(--primary-hover); }
-	.view-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.75rem;
-		justify-content: center;
-		margin-top: 1.25rem;
-	}
-	.view-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.5rem 1.25rem;
-		border-radius: 0.75rem;
-		font-size: 0.875rem;
-		font-weight: 600;
-		transition: all 0.15s;
-		cursor: pointer;
-		border: none;
-		text-decoration: none;
-	}
-	.view-btn-primary {
-		background-color: var(--primary);
-		color: #F8FAFC;
-	}
-	.view-btn-primary:hover { background-color: var(--primary-hover); }
-	.view-btn-secondary {
-		background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
-		color: var(--text-primary);
-		border: 1px solid var(--border);
-	}
-	.view-btn-secondary:hover {
-		background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
-	}
-	.questions-count {
-		font-size: 0.75rem;
-		font-weight: 600;
-		padding: 0.25rem 0.75rem;
-		border-radius: 9999px;
-		background-color: color-mix(in srgb, var(--primary) 15%, transparent);
-		color: var(--primary);
-	}
-	.question-item {
-		border-radius: 0.75rem;
-		border: 1px solid var(--border);
-		overflow: hidden;
-		transition: box-shadow 0.15s;
-	}
-	.question-item:hover { box-shadow: 0 2px 8px var(--shadow); }
-	.question-header {
-		width: 100%;
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 0.875rem 1rem;
-		text-align: left;
-		background: none;
-		border: none;
-		color: var(--text-primary);
-		cursor: pointer;
-		transition: background-color 0.15s;
-	}
-	.question-header:hover {
-		background-color: color-mix(in srgb, var(--primary) 6%, transparent);
-	}
-	.question-number {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 1.75rem;
-		height: 1.75rem;
-		border-radius: 9999px;
-		background-color: color-mix(in srgb, var(--primary) 15%, transparent);
-		color: var(--primary);
-		font-size: 0.75rem;
-		font-weight: 700;
-		flex-shrink: 0;
-	}
-	.question-text {
-		flex: 1;
-		font-size: 0.9rem;
-		font-weight: 500;
-		color: var(--text-primary);
-	}
-	.question-meta {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		flex-shrink: 0;
-	}
-	.meta-badge {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		font-size: 0.7rem;
-		font-weight: 600;
-		padding: 0.2rem 0.5rem;
-		border-radius: 9999px;
-		border: 1px solid var(--border);
-		color: var(--text-secondary);
-		background-color: color-mix(in srgb, var(--text-primary) 4%, transparent);
-	}
-	.question-chevron {
-		width: 1rem;
-		height: 1rem;
-		color: var(--text-secondary);
-		transition: transform 0.2s;
-		flex-shrink: 0;
-	}
-	.question-body {
-		padding: 1rem;
-		border-top: 1px solid var(--border);
-		background-color: color-mix(in srgb, var(--text-primary) 2%, transparent);
-	}
-	.answer-tile {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		border-radius: 0.75rem;
-		padding: 0.75rem 1rem;
-		font-size: 0.875rem;
-		font-weight: 500;
-	}
-	.answer-correct {
-		font-size: 0.75rem;
-		opacity: 0.9;
-	}
-	.answer-tile-neutral {
-		border-radius: 0.75rem;
-		padding: 0.75rem 1rem;
-		font-size: 0.875rem;
-		font-weight: 500;
-		text-align: center;
-		background-color: color-mix(in srgb, var(--text-primary) 8%, transparent);
-		color: var(--text-primary);
-		border: 1px solid var(--border);
-	}
-	.range-info {
-		text-align: center;
-		padding: 1rem;
-		border-radius: 0.75rem;
-		background-color: color-mix(in srgb, var(--primary) 8%, transparent);
-		color: var(--text-primary);
-		font-size: 0.875rem;
-	}
-	.order-item {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		border-radius: 0.75rem;
-		padding: 0.625rem 0.875rem;
-		background-color: color-mix(in srgb, var(--text-primary) 5%, transparent);
-		border: 1px solid var(--border);
-		font-size: 0.875rem;
-		color: var(--text-primary);
-	}
-	.order-number {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 1.5rem;
-		height: 1.5rem;
-		border-radius: 9999px;
-		background-color: color-mix(in srgb, var(--primary) 15%, transparent);
-		color: var(--primary);
-		font-size: 0.7rem;
-		font-weight: 700;
-		flex-shrink: 0;
-	}
-</style>

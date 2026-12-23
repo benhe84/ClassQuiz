@@ -11,7 +11,7 @@ SPDX-License-Identifier: MPL-2.0
 	import type { EditorData, OrderQuizAnswer } from '$lib/quiz_types';
 	import { fade } from 'svelte/transition';
 	import { flip } from 'svelte/animate';
-	import { get_foreground_color } from '$lib/helpers.ts';
+	import { answer_colors, answer_style } from '$lib/answer_style';
 
 	const { t } = getLocalization();
 
@@ -21,8 +21,6 @@ SPDX-License-Identifier: MPL-2.0
 	}
 
 	let { selected_question, data = $bindable() }: Props = $props();
-
-	let parent_el: HTMLDivElement = $state();
 
 	const swapArrayElements = (arr: OrderQuizAnswer[], a: number, b: number): Array<any> => {
 		let _arr = [...arr];
@@ -55,14 +53,13 @@ SPDX-License-Identifier: MPL-2.0
 		data.questions[selected_question].answers[i] = {
 			answer: data.questions[selected_question].answers[i].answer,
 			color: data.questions[selected_question].answers[i].color ?? undefined,
-			id: [i]
+			id: i
 		};
 	}
-	const default_colors = ['#6366F1', '#EC4899', '#F59E0B', '#10B981'];
 	const set_colors_if_unset = () => {
 		for (let i = 0; i < data.questions[selected_question].answers.length; i++) {
 			if (!data.questions[selected_question].answers[i].color) {
-				data.questions[selected_question].answers[i].color = default_colors[i];
+				data.questions[selected_question].answers[i].color = answer_colors[i];
 			}
 		}
 	};
@@ -71,135 +68,65 @@ SPDX-License-Identifier: MPL-2.0
 		data;
 		selected_question;
 	});
+
+	const add_answer = () => {
+		const answers = data.questions[selected_question].answers;
+		data.questions[selected_question].answers = [
+			...answers,
+			{ answer: '', color: undefined, id: Date.now() }
+		];
+	};
 </script>
 
-<div class="w-full">
-	<div class="flex flex-col w-full px-8" bind:this={parent_el}>
-		{#each data.questions[selected_question].answers as answer, i (answer.id)}
-			<div
-				animate:flip={{ duration: 200 }}
-				out:fade={{ duration: 150 }}
-				class="p-4 rounded-lg flex justify-center w-full transition relative border border-gray-600 flex-row gap-4 m-2"
+<div class="flex flex-col gap-3">
+	{#each data.questions[selected_question].answers as answer, index (answer.id)}
+		<div
+			animate:flip={{ duration: 200 }}
+			out:fade={{ duration: 150 }}
+			class="border-field bg-surface flex overflow-hidden rounded-2xl border-2"
+		>
+			<label
+				class="relative grid w-14 shrink-0 cursor-pointer place-items-center text-xl font-extrabold"
+				style={answer_style(answer.color, index)}
+				title={$t('design.change_color')}
 			>
+				{index + 1}
+				<input
+					type="color"
+					class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+					aria-label={$t('design.change_color')}
+					bind:value={answer.color}
+				/>
+			</label>
+			<input
+				bind:value={answer.answer}
+				type="text"
+				class="min-h-14 min-w-0 flex-1 bg-transparent px-4 text-lg font-semibold outline-offset-[-3px]"
+				aria-label="{$t('words.answer')} {index + 1}"
+				placeholder={$t('editor.enter_answer')}
+			/>
+			<div class="flex items-center p-1.5">
+				<button type="button" class="icon-btn" aria-label={$t('design.move_up')} disabled={index === 0} onclick={() => move_item(true, index)}><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg></button>
+				<button type="button" class="icon-btn" aria-label={$t('design.move_down')} disabled={index === data.questions[selected_question].answers.length - 1} onclick={() => move_item(false, index)}><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l-7 7-7-7" /></svg></button>
 				<button
-					class="rounded-full absolute -top-2 -right-2 opacity-70 hover:opacity-100 transition"
 					type="button"
+					class="icon-btn"
+					aria-label={$t('design.remove_answer')}
 					onclick={() => {
-						data.questions[selected_question].answers.splice(i, 1);
+						data.questions[selected_question].answers.splice(index, 1);
 						data.questions[selected_question].answers =
 							data.questions[selected_question].answers;
-					}}
-				>
-					<svg
-						class="w-6 h-6 bg-red-500 rounded-full"
-						fill="none"
-						stroke="currentColor"
-						viewBox="0 0 24 24"
-						xmlns="http://www.w3.org/2000/svg"
-					>
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
-						/>
-					</svg>
-				</button>
-				<div>
-					<button
-						onclick={() => {
-							move_item(true, i);
-						}}
-						class="disabled:opacity-50 transition"
-						type="button"
-						disabled={i === 0}
-					>
-						<svg
-							class="w-8 h-8"
-							stroke-width="2"
-							viewBox="0 0 24 24"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-							color="currentColor"
-						>
-							<path
-								d="M12 22a2 2 0 110-4 2 2 0 010 4zM12 15V2m0 0l3 3m-3-3L9 5"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							/>
-						</svg>
-					</button>
-					<button
-						onclick={() => {
-							move_item(false, i);
-						}}
-						class="disabled:opacity-50 transition"
-						type="button"
-						disabled={i === data.questions[selected_question].answers.length - 1}
-					>
-						<svg
-							class="w-8 h-8"
-							stroke-width="2"
-							viewBox="0 0 24 24"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-							color="currentColor"
-						>
-							<path
-								d="M12 6a2 2 0 110-4 2 2 0 010 4zM12 9v13m0 0l3-3m-3 3l-3-3"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							/>
-						</svg>
-					</button>
-				</div>
-				<input
-					bind:value={answer.answer}
-					type="text"
-					class="border-b-2 border-dotted w-5/6 text-center rounded-lg bg-transparent outline-hidden"
-					style="background-color: {answer.color}; color: {get_foreground_color(
-						answer.color
-					)}"
-					placeholder={$t('editor.empty')}
-				/>
-				<input
-					class="rounded-lg p-1 border-black border"
-					type="color"
-					bind:value={answer.color}
-					oncontextmenu={(e) => {
-						e.preventDefault();
-						answer.color = null;
-					}}
-				/>
+					}}><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12" /></svg></button>
 			</div>
-		{/each}
-	</div>
-
-	<div class="px-8 flex w-full">
-		{#if data.questions[selected_question].answers.length < 4}
-			<button
-				class="p-4 rounded-lg bg-transparent border-gray-500 border-2 hover:bg-gray-300 transition dark:hover:bg-gray-600 m-2 w-full"
-				type="button"
-				in:fade={{ duration: 150 }}
-				onclick={() => {
-					data.questions[selected_question].answers = [
-						...data.questions[selected_question].answers,
-						{
-							...{
-								answer: '',
-								color: undefined,
-								id: data.questions[selected_question].answers.length
-							}
-						}
-					];
-				}}
-			>
-				<span class="italic text-center">{$t('editor_page.add_an_answer')}</span>
-			</button>
-		{/if}
-	</div>
+		</div>
+	{/each}
+	{#if data.questions[selected_question].answers.length < 4}
+		<button
+			class="border-field text-primary hover:bg-surface-2 min-h-15 rounded-2xl border-2 border-dashed font-bold transition"
+			type="button"
+			onclick={add_answer}
+		>
+			+ {$t('editor_page.add_an_answer')}
+		</button>
+	{/if}
 </div>

@@ -136,7 +136,7 @@ SPDX-License-Identifier: MPL-2.0
 		onchange={() => {
 			set_language(selected_language);
 		}}
-		class="p-2 rounded-lg bg-gray-800 focus:ring-2 ring-blue-600 text-white"
+		class="input min-h-11 w-auto"
 		aria-label="Language-Selector"
 	>
 		{#each languages as lang}

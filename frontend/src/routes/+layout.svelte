@@ -3,6 +3,9 @@ SPDX-FileCopyrightText: 2023 Marlon W (Mawoka)
 SPDX-License-Identifier: MPL-2.0
 -->
 <script lang="ts">
+	// Schriften liegen lokal im Projekt, es gibt keinen Abruf bei Drittanbietern
+	import '@fontsource-variable/bricolage-grotesque/index.css';
+	import '@fontsource-variable/figtree/index.css';
 	import '../app.css';
 	import Navbar from '$lib/navbar.svelte';
 	import Footer from '$lib/footer.svelte';
@@ -12,7 +15,7 @@ SPDX-License-Identifier: MPL-2.0
 	import { initLocalizationContext } from '$lib/i18n';
 	import { browser } from '$app/environment';
 	import CommandPalette from '$lib/components/commandpalette.svelte';
-	import AddNewQuestionPopup from '../lib/editor/AddNewQuestionPopup.svelte';
+	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 
 	interface Props { children?: import('svelte').Snippet; }
 	let { children }: Props = $props();
@@ -21,15 +24,6 @@ SPDX-License-Identifier: MPL-2.0
 
 	if (browser) {
 		pathname.set(window.location.pathname);
-		if (
-			localStorage.theme === 'dark' ||
-			(!('theme' in localStorage) &&
-				window.matchMedia('(prefers-color-scheme: dark)').matches)
-		) {
-			document.documentElement.classList.add('dark');
-		} else {
-			document.documentElement.classList.remove('dark');
-		}
 	}
 
 	let start_language = 'de';
@@ -37,37 +31,20 @@ SPDX-License-Identifier: MPL-2.0
 	initLocalizationContext(start_language);
 </script>
 
-<div class="layout flex flex-col min-h-screen">
+<div class="flex min-h-screen flex-col">
 	{#if navbarVisible.visible}
 		<Navbar />
-		<div style="height:3.5rem;"></div>
 	{/if}
 
-	<main class="flex-1 flex flex-col">
+	<main class="flex flex-1 flex-col">
 		{@render children?.()}
 	</main>
 	{#if footerVisible.visible}
-    	<Footer />
+		<Footer />
+	{/if}
+	{#if navbarVisible.visible}
+		<ThemeToggle />
 	{/if}
 </div>
 
 <CommandPalette />
-
-<style>
-	:global(body) {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
-
-:global(body > div) {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-}
-.layout {
-	min-height: 100vh;
-	display: flex;
-	flex-direction: column;
-}
-</style>

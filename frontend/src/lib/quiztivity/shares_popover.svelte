@@ -5,7 +5,6 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
-	import BrownButton from '$lib/components/buttons/brown.svelte';
 	import { getLocalization } from '$lib/i18n';
 	import Spinner from '$lib/Spinner.svelte';
 	import { DateTime } from 'luxon';
@@ -126,108 +125,19 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 <SmallPopover bind:open={popover_open} type={PopoverTypes.Copy} />
-<div
-	class="fixed w-full h-full top-0 flex bg-black/50 z-50"
-	onclick={on_parent_click}
-	transition:fade={{ duration: 100 }}
->
-	<div
-		class="m-auto bg-white dark:bg-gray-600 rounded-sm shadow-2xl flex p-4 flex-col w-2/3 h-5/6 gap-2 overflow-scroll"
-	>
-		<div class="flex justify-center flex-col">
-			<BrownButton
-				onclick={() => {
-					add_shares_open = !add_shares_open;
-				}}>{$t('quiztivity.editor.shares.add_new_share')}</BrownButton
-			>
-			{#if add_shares_open}
-				<form
-					class="flex justify-center p-2 border-b-2 border-l-2 border-r-2 border-base flex-col gap-2"
-					transition:fly={{ duration: 100, y: -10 }}
-					onsubmit={create_share}
-				>
-					<div class="grid grid-cols-2">
-						<input
-							type="datetime-local"
-							class="dark:text-black transition-all mx-auto"
-							disabled={never_expires_checked}
-							bind:value={selected_date}
-						/>
-						<div class="mx-auto">
-							<label for="cb">{$t('quiztivity.editor.shares.never_expires')}</label>
-							<input type="checkbox" id="cb" bind:checked={never_expires_checked} />
-						</div>
-					</div>
-					<BrownButton type="submit" disabled={!selected_date && !never_expires_checked}
-						>{$t('words.submit')}</BrownButton
-					>
-				</form>
-			{/if}
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="modal-backdrop" onclick={on_parent_click} transition:fade={{ duration: 100 }}>
+	<div class="modal flex max-w-2xl flex-col gap-5" role="dialog" aria-modal="true">
+		<div class="flex items-center justify-between gap-4">
+			<h1 class="text-2xl font-bold">{$t('quiztivity.editor.open_shares_menu')}</h1>
+			<button type="button" onclick={() => (open = false)} class="icon-btn -mr-2" aria-label={$t('words.close')}><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12" /></svg></button>
 		</div>
 		{#await loaded_shares}
-			<Spinner />
+			<Spinner my_20={false} />
 		{:then shares}
 			{#each shares as share}
-				<div class="grid grid-cols-4 w-full gap-2" in:fade|global={{ duration: 50 }}>
-					<!--                    <p>{share.name ?? "..."}</p>-->
-					<div class="w-full mx-auto">
-						<BrownButton
-							flex={true}
-							disabled={share_available()}
-							onclick={() => {
-								navigator.share({
-									title: 'Quiztivity on ClassQuiz',
-									text: 'Play this Quiztivity now on ClassQuiz!',
-									url: `${window.location.origin}/quiztivity/share/${share.id}?ref=share`
-								});
-							}}
-						>
-							<!-- heroicons/share -->
-							<svg
-								aria-hidden="true"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								viewBox="0 0 24 24"
-								xmlns="http://www.w3.org/2000/svg"
-								class="w-5 h-5"
-							>
-								<path
-									d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								/>
-							</svg>
-						</BrownButton>
-					</div>
-					<div class="w-full mx-auto">
-						<BrownButton
-							flex={true}
-							onclick={() => {
-								copyToClipboard(
-									`${window.location.origin}/quiztivity/share/${share.id}?ref=copy`
-								);
-							}}
-						>
-							<!-- heroicons/ClipboardCopy -->
-							<svg
-								aria-hidden="true"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								class="w-5 h-5"
-								viewBox="0 0 24 24"
-								xmlns="http://www.w3.org/2000/svg"
-							>
-								<path
-									d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								/>
-							</svg>
-						</BrownButton>
-					</div>
-					<p class="m-auto">
+				<div class="border-base flex flex-wrap items-center gap-2 border-b pb-4" in:fade|global={{ duration: 50 }}>
+					<p class="min-w-0 flex-1 basis-48 font-semibold">
 						{#if share.expire_in}
 							{$t('quiztivity.editor.shares.expires_on', {
 								date: DateTime.now()
@@ -239,15 +149,53 @@ SPDX-License-Identifier: MPL-2.0
 							{$t('quiztivity.editor.shares.never_expires')}
 						{/if}
 					</p>
-					<div class="w-fit my-auto ml-auto">
-						<BrownButton
+					<button
+						type="button"
+						class="btn btn-soft"
+						onclick={() => {
+							copyToClipboard(
+								`${window.location.origin}/quiztivity/share/${share.id}?ref=copy`
+							);
+						}}>{$t('design.copy_link')}</button
+					>
+					{#if !share_available()}
+						<button
+							type="button"
+							class="btn btn-soft"
 							onclick={() => {
-								delete_share(share.id);
-							}}>{$t('words.delete')}</BrownButton
+								navigator.share({
+									title: 'Quiztivity on ClassQuiz',
+									text: 'Play this Quiztivity now on ClassQuiz!',
+									url: `${window.location.origin}/quiztivity/share/${share.id}?ref=share`
+								});
+							}}>{$t('design.share')}</button
 						>
-					</div>
+					{/if}
+					<button type="button" class="btn btn-danger" onclick={() => delete_share(share.id)}>
+						{$t('words.delete')}
+					</button>
 				</div>
 			{/each}
 		{/await}
+		{#if add_shares_open}
+			<form class="flex flex-col gap-4" transition:fly={{ duration: 100, y: -10 }} onsubmit={create_share}>
+				<label class="flex min-h-11 items-center gap-3 font-semibold">
+					<input type="checkbox" class="h-5 w-5" bind:checked={never_expires_checked} />
+					{$t('quiztivity.editor.shares.never_expires')}
+				</label>
+				{#if !never_expires_checked}
+					<input type="datetime-local" class="input" aria-label={$t('design.expires')} bind:value={selected_date} />
+				{/if}
+				<button
+					type="submit"
+					class="btn btn-primary self-end"
+					disabled={!selected_date && !never_expires_checked}>{$t('words.create')}</button
+				>
+			</form>
+		{:else}
+			<button type="button" class="btn btn-primary self-start" onclick={() => (add_shares_open = true)}>
+				{$t('quiztivity.editor.shares.add_new_share')}
+			</button>
+		{/if}
 	</div>
 </div>

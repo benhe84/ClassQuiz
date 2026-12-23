@@ -3,9 +3,7 @@ SPDX-FileCopyrightText: 2023 Marlon W (Mawoka)
 SPDX-License-Identifier: MPL-2.0
 -->
 <script lang="ts">
-	import BrownButton from '$lib/components/buttons/brown.svelte';
-	import { fade, fly } from 'svelte/transition';
-	import { bounceOut } from 'svelte/easing';
+	import { fade } from 'svelte/transition';
 	import Spinner from '$lib/Spinner.svelte';
 	import { getLocalization } from '$lib/i18n';
 
@@ -83,159 +81,96 @@ SPDX-License-Identifier: MPL-2.0
 	};
 </script>
 
-<div class="flex h-screen w-full flex-col bg-base">
-	<div class="grid h-full grid-cols-1 overflow-hidden lg:grid-cols-3">
-		<!-- Preview -->
-		<div class="flex items-center justify-center border-b border-base bg-surface-2 p-8 lg:border-b-0 lg:border-r">
-			<div class="card">
-				<img src={image_url} alt="Avatar preview" class="h-64 w-64" />
-			</div>
+<div class="page grid gap-8 lg:grid-cols-[20rem_1fr]">
+	<div class="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
+		<a href="/account/settings" class="link">{$t('words.settings')}</a>
+		<div class="card grid place-items-center">
+			<img src={image_url} alt="Avatar" class="h-40 w-40 lg:h-64 lg:w-64" />
 		</div>
+		<button type="button" onclick={finish} class="btn btn-primary btn-lg">{$t('words.finish')}</button>
+	</div>
 
-		<!-- Picker -->
-		<div class="col-span-2 flex flex-col overflow-hidden">
-			<!-- Top nav -->
-			<div class="flex items-center gap-4 border-b border-base p-4">
+	<div class="flex min-w-0 flex-col gap-5">
+		<div class="flex items-center gap-3">
+			<div class="flex-1">
+				<h1 class="page-title">{translation_map[data_keys[index]]}</h1>
+				<p class="text-secondary">{index + 1} / {data_keys.length}</p>
+			</div>
+			<button type="button" class="btn btn-secondary" disabled={index < 1} onclick={() => (index -= 1)}>
+				{$t('words.back')}
+			</button>
+			<button
+				type="button"
+				class="btn btn-secondary"
+				disabled={index >= data_keys.length - 1}
+				onclick={() => (index += 1)}>{$t('words.next')}</button
+			>
+		</div>
+		<div class="bg-surface-2 h-2 overflow-hidden rounded-full">
+			<div
+				class="bg-primary h-full rounded-full transition-all"
+				style="width: {((index + 1) / data_keys.length) * 100}%"
+			></div>
+		</div>
+		<div class="grid grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-5">
+			{#each Array.from(Array(item_count[data_keys[index]]).keys()) as key}
 				<button
 					type="button"
-					class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-base transition hover:bg-surface-2"
-					class:opacity-40={index < 1}
-					disabled={index < 1}
-					onclick={() => (index = index - 1)}
-					aria-label={$t('words.back')}
+					aria-pressed={data[data_keys[index]] === key}
+					class="bg-surface hover:bg-surface-2 rounded-2xl border-2 p-2 transition {data[
+						data_keys[index]
+					] === key
+						? 'border-[var(--link)]'
+						: 'border-base'}"
+					onclick={() => {
+						data[data_keys[index]] = key;
+						if (index < data_keys.length - 1) {
+							index++;
+						} else {
+							finish();
+						}
+					}}
 				>
-					<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-					</svg>
+					<img
+						src={get_image_url({ ...data, [data_keys[index]]: key })}
+						in:fade|global={{ duration: 100 }}
+						alt="Option {key + 1}"
+						class="w-full"
+					/>
 				</button>
-
-				<div class="flex-1 text-center">
-					<h2 class="text-lg font-bold text-base">
-						{translation_map[data_keys[index]]}
-					</h2>
-					<p class="text-xs text-muted">{index + 1} / {data_keys.length}</p>
-				</div>
-
-				<BrownButton
-					disabled={index < data_keys.length - 1}
-					onclick={finish}
-				>
-					{$t('words.finish')}
-				</BrownButton>
-			</div>
-
-			<!-- Progress bar -->
-			<div class="h-1 w-full bg-surface-2">
-				<div
-					class="h-full bg-primary transition-all"
-					style="width: {((index + 1) / data_keys.length) * 100}%"
-				></div>
-			</div>
-
-			<!-- Options grid -->
-			<div class="flex-1 overflow-y-auto p-4">
-				<div class="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-					{#each Array.from(Array(item_count[data_keys[index]]).keys()) as key}
-						<button
-							type="button"
-							class="option-tile"
-							onclick={() => {
-								data[data_keys[index]] = key;
-								if (index < data_keys.length - 1) {
-									index++;
-								} else {
-									finish();
-								}
-							}}
-						>
-							<img
-								src={get_image_url({ ...data, [data_keys[index]]: key })}
-								in:fade|global={{ duration: 100 }}
-								alt="Option {key + 1}"
-							/>
-						</button>
-					{/each}
-				</div>
-			</div>
+			{/each}
 		</div>
 	</div>
 </div>
 
 {#if finished}
-	<div
-		class="fixed left-0 top-0 z-30 flex h-full w-full flex-col justify-center bg-black/90"
-		out:fade|global={{ duration: 200 }}
-		in:fade|global={{ duration: 300 }}
-	>
-		<h1 class="m-auto text-4xl font-bold text-white" in:fade|global={{ delay: 3500 }}>
-			{$t('avatar_settings.thats_you')}
-		</h1>
-		<img
-			class="z-20 m-auto h-1/2 w-1/2"
-			src={get_image_url(data)}
-			alt="Final avatar"
-			in:fly|global={{ delay: 500, duration: 4000, y: -500, easing: bounceOut }}
-		/>
-		<div class="m-auto grid grid-cols-2 gap-4" in:fade|global={{ delay: 3500 }}>
-			<BrownButton
-				onclick={() => {
-					index = 0;
-					finished = false;
-				}}
-			>
-				{$t('avatar_settings.start_over')}
-			</BrownButton>
-			<BrownButton onclick={save_avatar} flex={true} disabled={save_finished === true}>
-				{#if save_finished === undefined}
-					{$t('words.save')}
-				{:else if save_finished === true}
-					<svg
-						class="h-6 w-6"
-						aria-hidden="true"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						viewBox="0 0 24 24"
-						xmlns="http://www.w3.org/2000/svg"
+	<div class="modal-backdrop" transition:fade|global={{ duration: 200 }}>
+		<div class="modal flex max-w-md flex-col items-center gap-5 text-center" role="dialog" aria-modal="true">
+			<h1 class="text-3xl font-extrabold">{$t('avatar_settings.thats_you')}</h1>
+			<img class="h-56 w-56" src={get_image_url(data)} alt="Avatar" />
+			<div class="grid w-full grid-cols-2 gap-2.5">
+				<button
+					class="btn btn-secondary"
+					onclick={() => {
+						index = 0;
+						finished = false;
+					}}>{$t('avatar_settings.start_over')}</button
+				>
+				<button class="btn btn-secondary" onclick={() => (finished = false)}>{$t('words.back')}</button>
+				{#if save_finished === true}
+					<a href="/account/settings" class="btn btn-primary col-span-2">
+						✓ {$t('avatar_settings.go_back')}
+					</a>
+				{:else}
+					<button
+						class="btn btn-primary btn-lg col-span-2"
+						disabled={save_finished === false}
+						onclick={save_avatar}
 					>
-						<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" />
-					</svg>
-				{:else if save_finished === false}
-					<Spinner my_20={false} />
+						{#if save_finished === false}<Spinner my_20={false} />{:else}{$t('words.save')}{/if}
+					</button>
 				{/if}
-			</BrownButton>
-			<BrownButton href="/account/settings">{$t('avatar_settings.go_back')}</BrownButton>
-			<BrownButton
-				onclick={() => {
-					finished = false;
-				}}
-			>
-				{$t('words.close')}
-			</BrownButton>
+			</div>
 		</div>
 	</div>
 {/if}
-
-<style>
-	.option-tile {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border-radius: 0.75rem;
-		border: 1px solid var(--border);
-		background-color: var(--surface);
-		padding: 0.5rem;
-		transition: all 0.15s;
-		cursor: pointer;
-	}
-	.option-tile:hover {
-		border-color: var(--primary);
-		background-color: color-mix(in srgb, var(--primary) 8%, transparent);
-		transform: translateY(-1px);
-	}
-	.option-tile img {
-		width: 100%;
-		height: auto;
-		border-radius: 0.5rem;
-	}
-</style>

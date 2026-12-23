@@ -12,7 +12,6 @@ SPDX-License-Identifier: MPL-2.0
 	import Dashboard from '@uppy/dashboard';
 	import Compressor from '@uppy/compressor';
 	import { fade } from 'svelte/transition';
-	import BrownButton from '$lib/components/buttons/brown.svelte';
 
 	// CSS imports
 	import '@uppy/core/dist/style.css';
@@ -137,110 +136,82 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 {#if modalOpen}
-	<div
-		class="w-screen h-screen fixed top-0 left-0 bg-black/50 z-20 flex justify-center"
-		onclick={handle_on_click}
-		tabindex="0"
-		role="button"
-		aria-label="Close modal"
-		onkeydown={(e) => (e.key === 'Enter' || e.key === ' ' ? handle_on_click(e) : null)}
-		transition:fade={{ duration: 100 }}
-	>
-		{#if selected_type === null}
-			<div class="m-auto w-1/3 h-auto bg-white dark:bg-gray-700 p-4 rounded-sm">
-				<h1 class="text-3xl text-center mb-4">{$t('uploader.select_upload_type')}</h1>
-				<div class="flex flex-row gap-4">
-					<div class="w-full">
-						<BrownButton
-							onclick={() => {
-								selected_type = AvailableUploadTypes.Image;
-							}}
-							>{$t('words.image')}
-						</BrownButton>
-					</div>
-					<div class="w-full">
-						<BrownButton
-							disabled={!video_upload}
-							onclick={() => {
-								selected_type = AvailableUploadTypes.Video;
-							}}
-							>{$t('words.video')}
-						</BrownButton>
-					</div>
-					{#if library_enabled}
-						<div class="w-full">
-							<BrownButton
-								onclick={() => {
-									selected_type = AvailableUploadTypes.Library;
-								}}
-								>{$t('words.library')}
-							</BrownButton>
-						</div>
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+	<div class="modal-backdrop" onclick={handle_on_click} transition:fade={{ duration: 100 }}>
+		<div
+			class="modal flex max-h-full flex-col gap-5 {selected_type === AvailableUploadTypes.Image
+				? 'max-w-[50rem]'
+				: selected_type === AvailableUploadTypes.Library ||
+					  selected_type === AvailableUploadTypes.Pixabay
+					? 'max-w-4xl'
+					: ''}"
+			role="dialog"
+			aria-modal="true"
+		>
+			<div class="flex items-center justify-between gap-4">
+				<h1 class="text-2xl font-bold">
+					{#if selected_type === AvailableUploadTypes.Video}
+						{$t('uploader.upload_a_video')}
+					{:else if selected_type === AvailableUploadTypes.Library}
+						{$t('words.library')}
+					{:else if selected_type === AvailableUploadTypes.Pixabay}
+						{$t('uploader.images_by_pixabay')}
+					{:else}
+						{$t('uploader.select_upload_type')}
 					{/if}
-					<div class="w-full">
-						<BrownButton
-							onclick={() => {
-								selected_type = AvailableUploadTypes.Pixabay;
-							}}
-							>Pixabay
-						</BrownButton>
-					</div>
-				</div>
+				</h1>
+				<button type="button" onclick={() => {
+						modalOpen = false;
+						selected_type = null;
+					}} class="icon-btn -mr-2" aria-label={$t('words.close')}><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12" /></svg></button>
 			</div>
-		{:else if selected_type === AvailableUploadTypes.Image}
-			<div class="m-auto w-1/3 h-5/6" transition:fade={{ duration: 100 }}>
-				<div>
-					<SvelteDashboard {uppy} width="100%" {properties} />
+			{#if selected_type === null}
+				<div class="grid gap-3 sm:grid-cols-2">
+					<button type="button" class="btn btn-primary btn-lg" onclick={() => (selected_type = AvailableUploadTypes.Image)}>
+						{$t('words.image')}
+					</button>
+					{#if video_upload}
+						<button type="button" class="btn btn-secondary btn-lg" onclick={() => (selected_type = AvailableUploadTypes.Video)}>
+							{$t('words.video')}
+						</button>
+					{/if}
+					{#if library_enabled}
+						<button type="button" class="btn btn-secondary btn-lg" onclick={() => (selected_type = AvailableUploadTypes.Library)}>
+							{$t('words.library')}
+						</button>
+					{/if}
+					<button type="button" class="btn btn-secondary btn-lg" onclick={() => (selected_type = AvailableUploadTypes.Pixabay)}>
+						Pixabay
+					</button>
 				</div>
-			</div>
-		{:else if selected_type === AvailableUploadTypes.Video}
-			<div
-				class="m-auto w-1/3 h-auto bg-white dark:bg-gray-700 p-4 rounded-sm"
-				transition:fade={{ duration: 100 }}
-			>
-				<h1 class="text-3xl text-center mb-4">{$t('uploader.upload_a_video')}</h1>
+			{:else if selected_type === AvailableUploadTypes.Image}
+				<SvelteDashboard {uppy} width="100%" {properties} />
+			{:else if selected_type === AvailableUploadTypes.Video}
 				{#if video_popup}
-					<p class="text-center">
-						{$t('uploader.upload_video_popup_notice')}
-					</p>
+					<p>{$t('uploader.upload_video_popup_notice')}</p>
 				{:else}
-					<BrownButton onclick={upload_video} type="button"
-						>{$t('uploader.upload_video')}</BrownButton
-					>
+					<button type="button" class="btn btn-primary btn-lg" onclick={upload_video}>
+						{$t('uploader.upload_video')}
+					</button>
 				{/if}
-			</div>
-		{:else if selected_type === AvailableUploadTypes.Library}
-			<div>
-				<Library bind:data {selected_question} bind:modalOpen />
-			</div>
-		{:else if selected_type === AvailableUploadTypes.Pixabay}
-			<div>
-				<Pixabay bind:data {selected_question} bind:modalOpen />
-			</div>
-		{/if}
+			{:else if selected_type === AvailableUploadTypes.Library}
+				<Library {data} {selected_question} bind:modalOpen />
+			{:else if selected_type === AvailableUploadTypes.Pixabay}
+				<Pixabay {data} {selected_question} bind:modalOpen />
+			{/if}
+		</div>
 	</div>
 {/if}
-<div class="flex justify-center w-full pt-10" transition:fade>
-	<button
-		class="rounded-lg p-4 flex justify-center bg-transparent border-gray-500 border-2 w-1/2 hover:bg-gray-300 dark:hover:bg-gray-600 transition"
-		type="button"
-		onclick={() => {
-			modalOpen = true;
-		}}
-		><span class="italic">{$t('uploader.add_image')}</span>
-		<svg
-			class="w-6 h-6 inline-block"
-			fill="none"
-			stroke="currentColor"
-			viewBox="0 0 24 24"
-			xmlns="http://www.w3.org/2000/svg"
-		>
-			<path
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				stroke-width="2"
-				d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-			/>
-		</svg>
-	</button>
-</div>
+
+<button
+	class="border-field text-secondary hover:bg-surface-2 flex min-h-24 w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed px-4 font-semibold transition"
+	type="button"
+	onclick={() => {
+		modalOpen = true;
+	}}
+>
+	<svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+		<path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+	</svg>
+	{$t('uploader.add_image')}
+</button>

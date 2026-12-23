@@ -5,12 +5,8 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
-	import { fade } from 'svelte/transition';
 	import type { EditorData, TextQuizAnswer } from '$lib/quiz_types';
 	import { getLocalization } from '$lib/i18n';
-	import { reach } from 'yup';
-	import { TextQuestionSchema } from '$lib/yupSchemas';
-	import { createTippy } from 'svelte-tippy';
 
 	interface Props {
 		selected_question: number;
@@ -32,116 +28,59 @@ SPDX-License-Identifier: MPL-2.0
 		};
 	}
 
-	const tippy = createTippy({
-		arrow: true,
-		animation: 'perspective-subtle'
-	});
-
 	const get_empty_answer = (): TextQuizAnswer => {
 		return {
 			answer: '',
 			case_sensitive: false
 		};
 	};
+
+	const add_answer = () => {
+		data.questions[selected_question].answers = [
+			...data.questions[selected_question].answers,
+			get_empty_answer()
+		];
+	};
 </script>
 
-<div class="grid grid-cols-2 gap-4 w-full px-10">
+<div class="grid gap-3 sm:grid-cols-2">
 	{#if Array.isArray(data.questions[selected_question].answers)}
 		{#each data.questions[selected_question].answers as answer, index}
-			<div
-				out:fade={{ duration: 150 }}
-				class="p-4 rounded-lg flex justify-center w-full transition relative"
-				class:dark:bg-gray-500={answer.answer}
-				class:bg-gray-300={answer.answer}
-				class:bg-yellow-500={!reach(TextQuestionSchema, 'answer').isValidSync(
-					answer.answer
-				)}
-			>
-				<button
-					class="rounded-full absolute -top-2 -right-2 opacity-70 hover:opacity-100 transition"
-					type="button"
-					onclick={() => {
-						data.questions[selected_question].answers.splice(index, 1);
-						data.questions[selected_question].answers =
-							data.questions[selected_question].answers;
-					}}
-				>
-					<svg
-						class="w-6 h-6 bg-red-500 rounded-full"
-						fill="none"
-						stroke="currentColor"
-						viewBox="0 0 24 24"
-						xmlns="http://www.w3.org/2000/svg"
+			<div class="border-field bg-surface flex flex-col overflow-hidden rounded-2xl border-2">
+				<div class="flex">
+					<input
+						bind:value={answer.answer}
+						type="text"
+						class="min-h-14 min-w-0 flex-1 bg-transparent px-4 text-lg font-semibold outline-offset-[-3px]"
+						aria-label="{$t('words.answer')} {index + 1}"
+						placeholder={$t('editor.enter_answer')}
+					/>
+					<button
+						type="button"
+						class="icon-btn m-1.5"
+						aria-label={$t('design.remove_answer')}
+						title={$t('design.remove_answer')}
+						onclick={() => {
+							data.questions[selected_question].answers.splice(index, 1);
+							data.questions[selected_question].answers =
+								data.questions[selected_question].answers;
+						}}><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12" /></svg></button
 					>
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
-						/>
-					</svg>
-				</button>
-				<input
-					bind:value={answer.answer}
-					type="text"
-					class="border-b-2 border-dotted w-5/6 text-center rounded-lg bg-transparent outline-hidden"
-					placeholder={$t('editor.enter_answer')}
-				/>
-				<button
-					type="button"
-					onclick={() => {
-						answer.case_sensitive = !answer.case_sensitive;
-					}}
-					use:tippy={{ content: 'Case sensitive?', placement: 'top' }}
-				>
-					{#if answer.case_sensitive}
-						<svg
-							class="w-6 h-6 inline-block"
-							fill="none"
-							stroke="currentColor"
-							viewBox="0 0 24 24"
-							xmlns="http://www.w3.org/2000/svg"
-						>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-							/>
-						</svg>
-					{:else}
-						<svg
-							class="w-6 h-6 inline-block"
-							fill="none"
-							stroke="currentColor"
-							viewBox="0 0 24 24"
-							xmlns="http://www.w3.org/2000/svg"
-						>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
-							/>
-						</svg>
-					{/if}
-				</button>
+				</div>
+				<label class="border-base flex min-h-12 cursor-pointer items-center gap-3 border-t px-4">
+					<input type="checkbox" class="h-5 w-5" bind:checked={answer.case_sensitive} />
+					{$t('design.case')}
+				</label>
 			</div>
 		{/each}
 	{/if}
 	{#if data.questions[selected_question].answers.length < 4}
 		<button
-			class="p-4 rounded-lg bg-transparent border-gray-500 border-2 hover:bg-gray-300 transition dark:hover:bg-gray-600"
+			class="border-field text-primary hover:bg-surface-2 min-h-15 rounded-2xl border-2 border-dashed font-bold transition"
 			type="button"
-			in:fade={{ duration: 150 }}
-			onclick={() => {
-				data.questions[selected_question].answers = [
-					...data.questions[selected_question].answers,
-					{ ...get_empty_answer() }
-				];
-			}}
+			onclick={add_answer}
 		>
-			<span class="italic text-center">{$t('editor_page.add_an_answer')}</span>
+			+ {$t('editor_page.add_an_answer')}
 		</button>
 	{/if}
 </div>

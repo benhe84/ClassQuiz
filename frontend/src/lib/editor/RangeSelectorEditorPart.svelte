@@ -9,6 +9,9 @@ SPDX-License-Identifier: MPL-2.0
 
 	import type { EditorData } from '../quiz_types';
 	import Spinner from '../Spinner.svelte';
+	import { getLocalization } from '$lib/i18n';
+
+	const { t } = getLocalization();
 
 	interface Props {
 		selected_question: number;
@@ -53,26 +56,31 @@ SPDX-License-Identifier: MPL-2.0
 	}
 </script>
 
-<div class="w-full mx-8">
-	<div class="flex justify-center">
-		<div class="grid grid-cols-2 gap-4">
+<div class="flex flex-col gap-6">
+	<div class="flex gap-4">
+		<div>
+			<label class="label" for="range_min">{$t('design.range_from')}</label>
 			<input
+				id="range_min"
 				type="number"
-				class="w-16 bg-transparent rounded-lg text-lg border-2 border-gray-500 p-1"
+				class="input w-28 text-lg font-bold"
 				max={data.questions[selected_question].answers.max - 2}
 				bind:value={data.questions[selected_question].answers.min}
 			/>
+		</div>
+		<div>
+			<label class="label" for="range_max">{$t('design.range_to')}</label>
 			<input
+				id="range_max"
 				type="number"
-				class="w-16 bg-transparent rounded-lg text-lg border-2 border-gray-500 p-1"
+				class="input w-28 text-lg font-bold"
 				min={data.questions[selected_question].answers.min + 2}
 				bind:value={data.questions[selected_question].answers.max}
 			/>
 		</div>
 	</div>
-	<div class="w-full">
-		<!--		<RangeSlider bind:value={range_arr} bind:min={answer.min} bind:max={answer.max} range={true} slider={lol} /> -->
-
+	<div>
+		<p class="label">{$t('design.range_right')}</p>
 		{#await import('svelte-range-slider-pips')}
 			<Spinner my_20={false} />
 		{:then c}

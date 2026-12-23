@@ -8,7 +8,6 @@ SPDX-License-Identifier: MPL-2.0
 	import type { PageData } from './$types';
 	import { fade } from 'svelte/transition';
 	// import MediaComponent from '$lib/editor/MediaComponent.svelte';
-	import BrownButton from '$lib/components/buttons/brown.svelte';
 	import { onMount } from 'svelte';
 	import Uploader from './uploader.svelte';
 	import { getLocalization } from '$lib/i18n';
@@ -22,6 +21,10 @@ SPDX-License-Identifier: MPL-2.0
 	let { data }: Props = $props();
 	let edit_popup = $state(null);
 	const images = data.images;
+	const used_percent = Math.min(
+		100,
+		Math.round((data.storage_usage.used / data.storage_usage.limit) * 100)
+	);
 
 	const close_popup_handler = (e: Event) => {
 		if (e.target !== e.currentTarget) return;
@@ -54,109 +57,82 @@ SPDX-License-Identifier: MPL-2.0
 	};
 </script>
 
-<div>
-	<h2 class="text-center text-4xl">
-		{$t('file_dashboard.storage_usage', {
-			used: (data.storage_usage.used / (1024 * 1024)).toFixed(2),
-			total: (data.storage_usage.limit / (1024 * 1024)).toFixed(0),
-			percent: ((data.storage_usage.used / data.storage_usage.limit) * 100).toFixed(0)
-		})}
-	</h2>
+<div class="page flex flex-col gap-7">
+	<div class="flex flex-col gap-3">
+		<h1 class="page-title">{$t('words.files_library')}</h1>
+		<p class="text-secondary">
+			{$t('file_dashboard.storage_usage', {
+				used: (data.storage_usage.used / (1024 * 1024)).toFixed(2),
+				total: (data.storage_usage.limit / (1024 * 1024)).toFixed(0),
+				percent: used_percent
+			})}
+		</p>
+		<div class="bg-surface-2 h-2.5 max-w-md overflow-hidden rounded-full">
+			<div class="bg-primary h-full rounded-full" style="width: {used_percent}%"></div>
+		</div>
+	</div>
 	<Uploader />
-	<div class="grid grid-cols-1 lg:grid-cols-2 p-4 gap-4">
+	<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
 		{#each images as image}
-			<div
-				class="border-2 border-secondary rounded-sm p-2 grid grid-cols-2 hover:opacity-100 transition-all bg-surface border-base"
-				class:opacity-40={image.quiztivities.length === 0 && image.quizzes.length === 0}
-			>
+			{@const unused = image.quiztivities.length === 0 && image.quizzes.length === 0}
+			<article class="card flex flex-col overflow-hidden p-0">
 				<img
 					src="/api/v1/storage/download/{image.id}"
-					class="m-auto h-auto w-auto max-h-[30vh]"
+					class="bg-surface-2 h-44 w-full object-contain"
 					loading="lazy"
 					alt={image.alt_text || $t('file_dashboard.not_available')}
 				/>
-				<div class="flex flex-col my-auto ml-4">
-					<p>
-						{$t('file_dashboard.size', {
-							size: (image.size / (1024 * 1024)).toFixed(2)
-						})}
-					</p>
-					<p>
+				<div class="flex flex-1 flex-col gap-1 p-5">
+					<h2 class="truncate font-sans text-lg font-bold tracking-normal">
+						{image.filename ?? $t('file_dashboard.missing')}
+					</h2>
+					<p class="text-secondary">
 						{$t('file_dashboard.caption', {
 							caption: image.alt_text ?? $t('file_dashboard.missing')
 						})}
 					</p>
-					<p>
-						{$t('file_dashboard.filename', {
-							filename: image.filename ?? $t('file_dashboard.missing')
-						})}
+					<p class="text-muted text-[0.9375rem]">
+						{(image.size / (1024 * 1024)).toFixed(2)} MB,
+						{new Date(image.uploaded_at).toLocaleDateString()}
 					</p>
-					<p>
-						{$t('file_dashboard.uploaded', {
-							date: new Date(image.uploaded_at).toLocaleString()
-						})}
-					</p>
-					<p>
-						{$t('file_dashboard.imported', {
-							yes_or_no: image.imported ? $t('words.yes') : $t('words.no')
-						})}
-					</p>
-					<div class="flex flex-col gap-2">
-						<BrownButton
+					<div class="mt-auto flex flex-wrap gap-2 pt-4">
+						<button
+							class="btn btn-soft flex-1"
 							onclick={() => {
 								edit_popup = image;
-							}}
-							>{$t('file_dashboard.edit_details')}
-						</BrownButton>
-						{#if image.quiztivities.length === 0 && image.quizzes.length === 0}
-							<BrownButton
-								onclick={() => {
-									delete_image(image.id);
-								}}>{$t('file_dashboard.delete_image')}</BrownButton
-							>
+							}}>{$t('file_dashboard.edit_details')}</button
+						>
+						{#if unused}
+							<button class="btn btn-danger" onclick={() => delete_image(image.id)}>
+								{$t('words.delete')}
+							</button>
 						{/if}
 					</div>
 				</div>
-			</div>
+			</article>
 		{/each}
 	</div>
 </div>
 
 {#if edit_popup}
-	<div
-		transition:fade={{ duration: 100 }}
-		class="fixed top-0 left-0 h-screen w-screen z-40 flex bg-black/50"
-		onclick={close_popup_handler}
-	>
-		<div class="w-auto h-auto m-auto rounded-sm bg-white dark:bg-gray-700 p-4">
-			<h1 class="text-2xl text-center">{$t('file_dashboard.edit_the_image')}</h1>
-			<form class="flex flex-col" onsubmit={save_image_metadata}>
-				<div class="flex flex-row">
-					<div class="flex flex-col mr-4">
-						<label for="name" class="m-auto">{$t('file_dashboard.filename_word')}</label
-						>
-						<label for="alt_text" class="m-auto">{$t('file_dashboard.alt_text')}</label>
-					</div>
-					<div class="flex flex-col gap-3">
-						<input
-							class="rounded-sm outline-hidden dark:bg-gray-500 p-0.5 border-4 border-transparent"
-							id="name"
-							type="text"
-							bind:value={edit_popup.filename}
-						/>
-						<input
-							class:border-red-700={!edit_popup.alt_text}
-							class="transition rounded-sm outline-hidden dark:bg-gray-500 p-0.5 border-4 border-transparent"
-							id="alt_text"
-							type="text"
-							bind:value={edit_popup.alt_text}
-						/>
-					</div>
-				</div>
-				<div class="mt-4">
-					<BrownButton type="submit">{$t('words.save')}</BrownButton>
-				</div>
-			</form>
-		</div>
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+	<div class="modal-backdrop" transition:fade={{ duration: 100 }} onclick={close_popup_handler}>
+		<form class="modal flex flex-col gap-5" onsubmit={save_image_metadata}>
+			<h1 class="text-2xl font-bold">{$t('file_dashboard.edit_the_image')}</h1>
+			<div>
+				<label for="name" class="label">{$t('file_dashboard.filename_word')}</label>
+				<input class="input" id="name" type="text" bind:value={edit_popup.filename} />
+			</div>
+			<div>
+				<label for="alt_text" class="label">{$t('file_dashboard.alt_text')}</label>
+				<input class="input" id="alt_text" type="text" bind:value={edit_popup.alt_text} />
+			</div>
+			<div class="flex justify-end gap-2.5">
+				<button type="button" class="btn btn-secondary" onclick={() => (edit_popup = null)}>
+					{$t('words.close')}
+				</button>
+				<button type="submit" class="btn btn-primary">{$t('words.save')}</button>
+			</div>
+		</form>
 	</div>
 {/if}

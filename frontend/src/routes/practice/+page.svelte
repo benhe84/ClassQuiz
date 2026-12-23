@@ -5,13 +5,16 @@ SPDX-License-Identifier: MPL-2.0
 -->
 <script lang="ts">
 	import { page } from '$app/state';
+	import { browser } from '$app/environment';
+	import { getLocalization } from '$lib/i18n';
 	import type { QuizData } from '$lib/quiz_types';
 	import Spinner from '$lib/Spinner.svelte';
 	import TitleScreen from '$lib/practice/title_screen.svelte';
 	import Question from '$lib/practice/question.svelte';
 
+	const { t } = getLocalization();
+
 	let quiz: QuizData = $state();
-	let unique = $state({});
 
 	let selected_question = $state(-1);
 
@@ -23,75 +26,43 @@ SPDX-License-Identifier: MPL-2.0
 		quiz = await res.json();
 		return quiz;
 	};
-	const reload_q = () => {
-		unique = {};
-	};
+	const quiz_request = browser ? get_quiz() : new Promise<QuizData>(() => {});
 </script>
 
-{#await get_quiz()}
-	<Spinner />
-{:then q}
-	<div class="h-full overflow-hidden">
-		{#if selected_question === -1}
-			<TitleScreen bind:data={quiz} />
-		{:else}
-			{#key unique}
-				<Question bind:question={quiz.questions[selected_question]} />
-			{/key}
-		{/if}
+<svelte:head>
+	<title>ClassQuiz - {$t('words.practice')}</title>
+</svelte:head>
 
-		<div class="grid grid-cols-2 h-fit px-20 mt-6 absolute bottom-0 w-full">
-			<button
-				class="flex justify-start transition-all disabled:opacity-60"
-				disabled={selected_question <= -1}
-				onclick={() => {
-					selected_question -= 1;
-				}}
-			>
-				<svg
-					class="w-16 h-16"
-					fill="none"
-					stroke="currentColor"
-					viewBox="0 0 24 24"
-					xmlns="http://www.w3.org/2000/svg"
-				>
-					<path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						stroke-width="2"
-						d="M15 19l-7-7 7-7"
-					/>
-				</svg>
-			</button>
-			<button
-				class="flex justify-end transition-all disabled:opacity-60"
-				disabled={selected_question >= quiz.questions.length - 1}
-				onclick={() => {
-					reload_q();
-					selected_question += 1;
-				}}
-			>
-				<svg
-					class="w-16 h-16"
-					fill="none"
-					stroke="currentColor"
-					viewBox="0 0 24 24"
-					xmlns="http://www.w3.org/2000/svg"
-				>
-					<path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						stroke-width="2"
-						d="M9 5l7 7-7 7"
-					/>
-				</svg>
-			</button>
-		</div>
+{#await quiz_request}
+	<Spinner />
+{:then _}
+	<div class="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-10 sm:px-8">
+		{#if selected_question === -1}
+			<TitleScreen data={quiz} start={() => (selected_question = 0)} />
+		{:else}
+			{#key selected_question}
+				<Question question={quiz.questions[selected_question]} number={selected_question + 1} />
+			{/key}
+			<nav class="mt-10 flex items-center justify-between gap-4 pr-14 sm:pr-0">
+				<button class="btn btn-secondary btn-lg" onclick={() => (selected_question -= 1)}>
+					{$t('words.back')}
+				</button>
+				<span class="font-bold">{selected_question + 1} / {quiz.questions.length}</span>
+				{#if selected_question < quiz.questions.length - 1}
+					<button class="btn btn-primary btn-lg" onclick={() => (selected_question += 1)}>
+						{$t('words.next')}
+					</button>
+				{:else}
+					<a href="/view/{quiz.id}" class="btn btn-primary btn-lg">{$t('words.finish')}</a>
+				{/if}
+			</nav>
+		{/if}
 	</div>
 {:catch e}
-	{#if e === 404 || e === 400}
-		<h1 class="text-center text-5xl">Quiz not found!</h1>
-	{:else}
-		<h1 class="text-center text-5xl">unknown error!</h1>
-	{/if}
+	<div class="page page-narrow empty my-auto">
+		<h1 class="page-title">
+			{e === 404 || e === 400 ? $t('design.quiz_gone') : $t('error_page.unknown_error_text')}
+		</h1>
+		<a href="/explore" class="btn btn-primary">{$t('words.explore')}</a>
+	</div>
 {/await}

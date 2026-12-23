@@ -57,21 +57,21 @@ SPDX-License-Identifier: MPL-2.0
 				{@const count = get_answer_count_for_answer(answer.answer)}
 				{@const percent = answers.length > 0 ? (count / answers.length) * 100 : 0}
 				<div class="flex items-center gap-3">
-					<span class="w-32 flex-shrink-0 truncate text-sm font-medium text-base">
+					<span class="w-36 shrink-0 truncate font-semibold">
 						{answer.answer}
 					</span>
-					<div class="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
+					<div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-2">
 						<div
-							class="h-full rounded-full bg-success"
+							class="h-full rounded-full bg-[var(--success)]"
 							style="width: {percent}%"
 						></div>
 					</div>
-					<span class="w-8 flex-shrink-0 text-right text-sm font-bold text-base">
+					<span class="w-8 flex-shrink-0 text-right font-bold tabular-nums">
 						{count}
 					</span>
 					{#if question.type !== QuizQuestionType.VOTING && question.type !== QuizQuestionType.TEXT}
 						<span class="w-5 flex-shrink-0 text-center">
-							{#if answer.right}✅{:else}❌{/if}
+							{#if answer.right}<span class="text-success font-bold">✓</span>{/if}
 						</span>
 					{/if}
 				</div>
@@ -80,26 +80,26 @@ SPDX-License-Identifier: MPL-2.0
 	{/if}
 
 	<!-- Per-player answers -->
-	<div class="overflow-hidden rounded-xl border border-base">
-		<table class="w-full text-left">
+	<div class="table-wrap">
+		<table class="table">
 			<thead>
-				<tr class="border-b border-base bg-surface-2">
-					<th class="p-3 text-xs font-semibold uppercase tracking-wider text-muted">
+				<tr>
+					<th>
 						{$t('result_page.player_name')}
 					</th>
 					{#if question.type !== QuizQuestionType.VOTING}
-						<th class="p-3 text-xs font-semibold uppercase tracking-wider text-muted">
+						<th>
 							{$t('words.score')}
 						</th>
 					{/if}
-					<th class="p-3 text-xs font-semibold uppercase tracking-wider text-muted">
+					<th>
 						{$t('result_page.time_taken')}
 					</th>
-					<th class="p-3 text-xs font-semibold uppercase tracking-wider text-muted">
+					<th>
 						{$t('words.answer')}
 					</th>
 					{#if question.type !== QuizQuestionType.VOTING}
-						<th class="p-3 text-xs font-semibold uppercase tracking-wider text-muted">
+						<th>
 							{$t('words.correct')}?
 						</th>
 					{/if}
@@ -107,17 +107,17 @@ SPDX-License-Identifier: MPL-2.0
 			</thead>
 			<tbody>
 				{#each answers as answer}
-					<tr class="border-b border-base transition hover:bg-surface-2 last:border-b-0">
-						<td class="p-3 font-medium text-base">{answer.username}</td>
+					<tr>
+						<td>{answer.username}</td>
 						{#if question.type !== QuizQuestionType.VOTING}
-							<td class="p-3 text-sm font-bold text-primary">{answer.score}</td>
+							<td>{answer.score}</td>
 						{/if}
-						<td class="p-3 text-sm text-secondary">
+						<td>
 							{(answer.time_taken / 1000).toFixed(3)}s
 						</td>
-						<td class="p-3 text-sm text-secondary">{answer.answer}</td>
+						<td>{answer.answer}</td>
 						{#if question.type !== QuizQuestionType.VOTING}
-							<td class="p-3 text-center">
+							<td>
 								{#if answer.right}✅{:else}❌{/if}
 							</td>
 						{/if}

@@ -10,13 +10,12 @@ SPDX-License-Identifier: MPL-2.0
 	import type { GameState } from '$lib/play/admin/game_state.ts';
 
 	interface Props {
-		bg_color: string;
 		socket_game_controls: SocketGameControls;
 		game_token: string;
 		game_state: GameState;
 	}
 
-	let { bg_color, socket_game_controls, game_token, game_state = $bindable() }: Props = $props();
+	let { socket_game_controls, game_token, game_state = $bindable() }: Props = $props();
 	const { t } = getLocalization();
 
 	const show_solutions = () => {
@@ -35,25 +34,17 @@ SPDX-License-Identifier: MPL-2.0
 	);
 </script>
 
-<div
-	class="fixed top-0 z-20 flex h-12 w-full items-center justify-between border-b border-base px-4 bg-surface"
-	style="background-color: {bg_color || 'var(--surface)'}"
->
-	<!-- Fortschritt -->
-	<div class="flex items-center gap-2">
-		<span class="text-sm font-bold text-base">
-			{idx === -1 ? 0 : idx + 1}/{q.length}
-		</span>
-
-		<div class="hidden gap-1 sm:flex">
-			{#each q as _, i}
-				<div
-					class="h-1.5 w-6 rounded-full transition"
-					class:bg-primary={i <= idx}
-					class:bg-muted={i > idx}
-				></div>
-			{/each}
-		</div>
+<div class="flex min-h-18 w-full items-center gap-5 px-6 pt-4 text-lg font-semibold lg:px-10">
+	{#if idx >= 0}
+		<span class="shrink-0">{$t('design.question_of', { n: idx + 1, total: q.length })}</span>
+	{/if}
+	<div class="bg-surface h-3.5 flex-1 overflow-hidden rounded-full">
+		{#if idx >= 0 && !time_up && !is_slide}
+			<div
+				class="h-full rounded-full bg-[#ffb020] transition-all duration-1000 ease-linear"
+				style="width: {(100 * parseInt(game_state.timer_res)) / parseInt(q[idx].time)}%"
+			></div>
+		{/if}
 	</div>
 
 	<!-- Actions -->
@@ -62,7 +53,7 @@ SPDX-License-Identifier: MPL-2.0
 			{#if final_not_shown}
 				<button
 					onclick={() => socket_game_controls.get_final_results()}
-					class="btn btn-primary"
+					class="btn btn-ink btn-lg"
 				>
 					{$t('admin_page.get_final_results')}
 				</button>
@@ -72,9 +63,9 @@ SPDX-License-Identifier: MPL-2.0
 			{#if ((idx + 1 !== q.length && has_results) || idx === -1)}
 				<button
 					onclick={() => socket_game_controls.set_question_number(idx + 1)}
-					class="btn btn-primary"
+					class="btn btn-ink btn-lg"
 				>
-					{$t('admin_page.next_question', { question: idx + 2 })}
+					{idx === -1 ? $t('design.show_first') : $t('admin_page.next_question', { question: idx + 2 })}
 				</button>
 			{/if}
 
@@ -82,7 +73,7 @@ SPDX-License-Identifier: MPL-2.0
 				{#if is_slide}
 					<button
 						onclick={() => socket_game_controls.set_question_number(idx + 1)}
-						class="btn btn-primary"
+						class="btn btn-ink btn-lg"
 					>
 						{$t('admin_page.next_question', { question: idx + 2 })}
 					</button>
@@ -93,7 +84,7 @@ SPDX-License-Identifier: MPL-2.0
 							socket_game_controls.get_question_results(game_token, game_state.shown_question_now);
 							setTimeout(() => socket_game_controls.set_question_number(idx + 1), 200);
 						}}
-						class="btn btn-primary"
+						class="btn btn-ink btn-lg"
 					>
 						{$t('admin_page.next_question', { question: idx + 2 })}
 					</button>
@@ -105,7 +96,7 @@ SPDX-License-Identifier: MPL-2.0
 								game_token,
 								game_state.shown_question_now
 							)}
-						class="btn btn-primary"
+						class="btn btn-ink btn-lg"
 					>
 						{$t('admin_page.show_results')}
 					</button>
@@ -116,7 +107,7 @@ SPDX-License-Identifier: MPL-2.0
 			{#if is_slide}
 				<button
 					onclick={() => socket_game_controls.set_question_number(idx + 1)}
-					class="btn btn-primary"
+					class="btn btn-ink btn-lg"
 				>
 					{$t('admin_page.next_question', { question: idx + 2 })}
 				</button>
@@ -124,7 +115,7 @@ SPDX-License-Identifier: MPL-2.0
 			{:else}
 				<button
 					onclick={show_solutions}
-					class="btn btn-danger"
+					class="btn btn-ink btn-lg"
 				>
 					{$t('admin_page.stop_time_and_solutions')}
 				</button>

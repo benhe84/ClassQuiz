@@ -105,6 +105,7 @@ This should be okay, right?
 	};
 
 	const close_cp = (e: KeyboardEvent | undefined) => {
+		if (!open) return;
 		if (e) {
 			e.preventDefault();
 		}
@@ -169,11 +170,13 @@ This should be okay, right?
 	};
 
 	const autocomplete_on_tab = (e: KeyboardEvent) => {
+		if (!open) return;
 		e.preventDefault();
 		input = bg_text;
 	};
 
 	const on_arrow_down = (e: KeyboardEvent) => {
+		if (!open) return;
 		e.preventDefault();
 		if (visible_items.length < 1) {
 			return;
@@ -184,6 +187,7 @@ This should be okay, right?
 		selected += 1;
 	};
 	const on_arrow_up = (e: KeyboardEvent) => {
+		if (!open) return;
 		e.preventDefault();
 		if (visible_items.length < 1) {
 			return;
@@ -195,7 +199,7 @@ This should be okay, right?
 	};
 
 	const on_enter = (e: KeyboardEvent) => {
-		if (selected === null) {
+		if (!open || selected === null) {
 			return;
 		}
 		execute_action();
@@ -225,55 +229,37 @@ This should be okay, right?
 </script>
 
 {#if open}
-	<div
-		class="fixed top-0 left-0 w-screen h-screen flex bg-black/50 z-50"
-		onclick={close_on_outside}
-		onkeyup={close_on_outside}
-		role="button"
-		aria-label="Close"
-		tabindex="0"
-		transition:fade|global={{ duration: 60 }}
-	>
-		<div class="m-auto w-1/3 h-2/3 rounded-sm bg-black flex flex-col">
-			<div class="grid grid-cols-1 grid-rows-1 border-b border-b-white">
-				<p
-					class="col-start-1 row-start-1 w-full p-4 outline-hidden bg-gray-700 rounded-t text-gray-400"
-				>
-					{bg_text}
-				</p>
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+	<div class="modal-backdrop z-[60]" onclick={close_on_outside} transition:fade|global={{ duration: 60 }}>
+		<div class="modal mt-[10vh] mb-auto flex max-h-[75vh] max-w-2xl flex-col overflow-hidden p-0" role="dialog" aria-modal="true">
+			<div class="border-base grid border-b text-lg">
+				<p class="text-muted col-start-1 row-start-1 min-h-15 p-4">{bg_text}</p>
+				<!-- svelte-ignore a11y_autofocus -->
 				<input
 					type="text"
-					class="col-start-1 row-start-1 w-full p-4 outline-hidden bg-gray-700 rounded-sm"
+					class="col-start-1 row-start-1 w-full bg-transparent p-4 outline-none"
+					aria-label="Command"
 					bind:value={input}
 					oninput={() => search(input)}
 					autofocus
 				/>
 			</div>
-			<div class="flex flex-col p-2 gap-2 overflow-scroll">
+			<div class="flex flex-col gap-1 overflow-y-auto p-2">
 				{#each visible_items as vi, i}
-					<div
-						transition:fade={{ duration: 60 }}
-						class="p-2 transition rounded-sm"
-						class:--secondary={selected === i}
-						class:bg-gray-700={selected !== i}
+					<button
+						type="button"
+						class="flex items-center gap-4 rounded-xl px-4 py-2.5 text-left"
+						class:bg-surface-2={selected === i}
 						onmouseenter={() => (selected = i)}
 						onmousedown={execute_action}
-						tabindex="-2"
-						role="button"
+						tabindex="-1"
 					>
-						<div class="flex">
-							<h3 class="text-lg my-auto">{vi.title}</h3>
-							<p class="font-mono my-auto ml-auto h-fit bg-black/50 rounded-sm p-0.5">
-								/{vi.command}
-								{#if vi.args}
-									{#each vi.args as arg}
-										&lbrace;<span class="text-indigo-400">{arg}</span
-										>&rbrace;{/each}
-								{/if}
-							</p>
-						</div>
-						<p class="text-sm">{vi.description}</p>
-					</div>
+						<span class="min-w-0 flex-1">
+							<span class="block font-bold">{vi.title}</span>
+							<span class="text-secondary block text-[0.9375rem]">{vi.description}</span>
+						</span>
+						<kbd class="shrink-0">/{vi.command}{#if vi.args}{#each vi.args as arg}&nbsp;{arg}{/each}{/if}</kbd>
+					</button>
 				{/each}
 			</div>
 		</div>
