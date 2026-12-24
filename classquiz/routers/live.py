@@ -20,6 +20,8 @@ from classquiz.db.models import (
     ABCDQuizAnswer,
     QuizQuestionType,
     VotingQuizAnswer,
+    MatchQuizAnswer,
+    GapQuizAnswer,
     AnswerDataList,
 )
 from classquiz.auth import check_api_key
@@ -39,7 +41,9 @@ class _ABCDQuizAnswer(ABCDQuizAnswer):
 
 
 class _QuizQuestion(QuizQuestion):
-    answers: list[ABCDQuizAnswer] | RangeQuizAnswer | list[VotingQuizAnswer]
+    answers: (
+        list[ABCDQuizAnswer] | RangeQuizAnswer | GapQuizAnswer | list[MatchQuizAnswer] | list[VotingQuizAnswer] | str
+    )
 
     @field_validator("answers")
     def answers_not_none_if_abcd_type(cls, v, values):

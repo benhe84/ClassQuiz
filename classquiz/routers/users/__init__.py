@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 
 from classquiz import oauth
+from classquiz.helpers.accounts import delete_account, get_admin_ids, sign_out_everywhere
 from classquiz.helpers.avatar import gzipped_user_avatar
 import base64
 
@@ -25,11 +26,11 @@ from classquiz.auth import (
     get_current_user,
 )
 from classquiz.cache import clear_cache_for_account
-from classquiz.config import redis, settings, meilisearch
+from classquiz.config import redis, settings
 import uuid
 import bleach
 from pydantic import BaseModel
-from classquiz.db.models import User, UserSession, UpdatePassword, Quiz, ApiKey
+from classquiz.db.models import User, UserSession, UpdatePassword, ApiKey
 from classquiz.emails import get_mail_language, send_register_email, send_forgotten_password_email
 from classquiz.routers.users import webauthn, twofa
 
@@ -44,11 +45,6 @@ class RouteUser(pydantic.BaseModel):
     username: str
     password: str
     email: str
-
-
-async def _sign_out_everywhere(user: User) -> None:
-    await UserSession.objects.filter(user=user).delete()
-    await clear_cache_for_account(user)
 
 
 router.include_router(oauth.router, tags=["users", "oauth"], prefix="/oauth")
@@ -145,7 +141,7 @@ async def change_password(
 
 @router.delete("/signout-everywhere")
 async def signout_everywhere(response: Response, user: User = Depends(get_current_user)):
-    await _sign_out_everywhere(user)
+    await sign_out_everywhere(user)
     response.delete_cookie("access_token")
     response.delete_cookie("expiry")
     response.delete_cookie("rememberme")
@@ -178,7 +174,7 @@ class ForgotPassword(BaseModel):
 
 @router.post("/forgot-password")
 async def forgotten_password(forgot_password: ForgotPassword, background_task: BackgroundTasks, request: Request):
-    user = await User.objects.filter(email=forgot_password.email, verified=True).get_or_none()
+    user = await User.objects.filter(email=forgot_password.email, verified=True, locked=False).get_or_none()
     if user is not None:
         background_task.add_task(
             send_forgotten_password_email,
@@ -204,7 +200,7 @@ async def reset_password_with_token(reset_password: ResetPassword, response: Res
     user.password = get_password_hash(reset_password.password)
     await user.update()
     await redis.delete(f"reset_passwd:{reset_password.token}")
-    await _sign_out_everywhere(user)
+    await sign_out_everywhere(user)
     response.delete_cookie("access_token")
     response.delete_cookie("expiry")
     response.delete_cookie("rememberme")
@@ -251,18 +247,10 @@ class DeleteUserInput(BaseModel):
 async def delete_user_account(input_data: DeleteUserInput, user: User = Depends(get_current_user)):
     if not verify_password(input_data.password, user.password):
         raise HTTPException(status_code=400, detail="Incorrect password")
-    user = await User.objects.filter(id=user.id).get_or_none()
-    await UserSession.objects.filter(user=user).delete()
-    quizzes = await Quiz.objects.filter(user_id=user).all()
-    quizzes_to_delete = []
-    for quiz in quizzes:
-        if quiz.public:
-            quizzes_to_delete.append(str(quiz.id))
-    if len(quizzes_to_delete) > 0:
-        meilisearch.index(settings.meilisearch_index).delete_documents(quizzes_to_delete)
-    await Quiz.objects.filter(user_id=user).delete()
-    await User.objects.filter(id=user.id).delete()
-    await user.delete()
+    # Otherwise, the next oldest account would manage all others without anybody noticing
+    if not settings.admins and user.id in await get_admin_ids() and await User.objects.count() > 1:
+        raise HTTPException(status_code=409, detail="This account manages all others")
+    await delete_account(user)
 
 
 @router.get("/avatar")

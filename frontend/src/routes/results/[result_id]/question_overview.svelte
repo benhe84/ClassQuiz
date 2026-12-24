@@ -3,6 +3,7 @@ SPDX-FileCopyrightText: 2023 Marlon W (Mawoka)
 SPDX-License-Identifier: MPL-2.0
 -->
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
 	import type { Question } from '$lib/quiz_types';
 	import { fly } from 'svelte/transition';
 	import QuestionTab from './question_tab_dropdown.svelte';
@@ -52,7 +53,7 @@ SPDX-License-Identifier: MPL-2.0
 				onclick={() => toggle_dropdown(i)}
 			>
 				<span class="text-muted w-6 font-bold">{i + 1}</span>
-				<span class="min-w-0 flex-1 text-lg font-semibold">{@html question.question}</span>
+				<span class="min-w-0 flex-1 text-lg font-semibold"><RichText text={question.question} /></span>
 				{#if question.type !== QuizQuestionType.VOTING && answers[i]?.length}
 					{@const correct = get_number_of_correct_answers(i)}
 					{@const percent = Math.round((correct / answers[i].length) * 100)}

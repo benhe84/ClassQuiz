@@ -4,6 +4,10 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
+	import CodeBlock from '$lib/components/CodeBlock.svelte';
+	import MatchInput from './questions/match.svelte';
+	import GapInput from './questions/gap.svelte';
 	import type { Question } from '$lib/quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types';
 	import { socket } from '$lib/socket';
@@ -91,7 +95,21 @@ SPDX-License-Identifier: MPL-2.0
 			(question.answers.max - question.answers.min) / 2 + question.answers.min;
 	}
 
+	// Zuordnen und Lückentext
+	let given: string[] = $state([]);
+	const is_parts = [QuizQuestionType.MATCH, QuizQuestionType.GAP].includes(question.type);
+	const part_count =
+		question.type === QuizQuestionType.MATCH
+			? question.answers.terms.length
+			: question.type === QuizQuestionType.GAP
+				? question.answers.parts.length - 1
+				: 0;
+	let given_count = $derived(given.filter((g) => g.trim()).length);
+	const submit_parts = () => select_complex_answer(given.map((answer) => ({ answer })));
+
 	const set_answer_if_not_set_range = (time) => {
+		// Jeder richtige Teil zählt, deshalb geht bei Zeitablauf nichts Ausgefülltes verloren
+		if (is_parts && !answered && time === '0' && given_count > 0) submit_parts();
 		if (question.type !== QuizQuestionType.RANGE) return;
 		if (selected_answer === undefined && time === '0') {
 			selected_answer = `${slider_value[0]}`;
@@ -145,7 +163,8 @@ SPDX-License-Identifier: MPL-2.0
 		</div>
 
 		{#if game_mode === 'normal'}
-			<h1 class="px-1 text-2xl font-bold sm:text-3xl">{@html question.question}</h1>
+			<h1 class="px-1 text-2xl font-bold sm:text-3xl"><RichText text={question.question} /></h1>
+			<CodeBlock code={question.code} class="shrink-0 max-h-[35vh]" />
 			{#if question.image}
 				<div class="flex max-h-[25vh] justify-center">
 					<MediaComponent src={question.image} css_classes="max-h-[25vh] rounded-xl object-contain" />
@@ -165,7 +184,7 @@ SPDX-License-Identifier: MPL-2.0
 						onclick={() => selectAnswer(answer.answer)}
 					>
 						<AnswerShape index={i} class={game_mode === 'kahoot' ? 'h-24 w-24' : 'h-12 w-12 sm:h-16 sm:w-16'} />
-						{#if game_mode !== 'kahoot'}<span>{answer.answer}</span>{/if}
+						{#if game_mode !== 'kahoot'}<span><RichText text={answer.answer} plain /></span>{/if}
 					</button>
 				{/each}
 			</div>
@@ -216,7 +235,7 @@ SPDX-License-Identifier: MPL-2.0
 						animate:flip={{ duration: 150 }}
 						style={answer_style(answer.color, answer.id)}
 					>
-						<span class="min-w-0 flex-1 text-xl font-bold">{answer.answer}</span>
+						<span class="min-w-0 flex-1 text-xl font-bold"><RichText text={answer.answer} plain /></span>
 						<button
 							onclick={() => {
 								question.answers = swapArrayElements(question.answers, i, i - 1);
@@ -240,6 +259,15 @@ SPDX-License-Identifier: MPL-2.0
 				{/each}
 			</ol>
 			{@render submit_button(Boolean(selected_answer), () => select_complex_answer(question.answers))}
+		{:else if is_parts}
+			<div class="min-h-0 flex-1 overflow-y-auto p-1">
+				{#if question.type === QuizQuestionType.MATCH}
+					<MatchInput {...question.answers} bind:given disabled={answered} />
+				{:else}
+					<GapInput {...question.answers} bind:given disabled={answered} />
+				{/if}
+			</div>
+			{@render submit_button(answered || given_count < part_count, submit_parts)}
 		{:else if question.type === QuizQuestionType.CHECK}
 			{#await import('./questions/check.svelte')}
 				<Spinner />

@@ -5,6 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
 	import { getLocalization } from '$lib/i18n';
 	import { socket } from './socket';
 	import { QuizQuestionType } from '$lib/quiz_types';
@@ -131,7 +132,7 @@ SPDX-License-Identifier: MPL-2.0
 					class="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col justify-center-safe gap-8 overflow-y-auto"
 				>
 					<h1 class="text-[length:calc(var(--fit)*2.5rem)] font-bold [overflow-wrap:anywhere]">
-						{@html active_question.question}
+						<RichText text={active_question.question} />
 					</h1>
 					<c.default data={game_state.question_results} question={active_question} />
 				</div>

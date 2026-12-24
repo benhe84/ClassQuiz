@@ -57,6 +57,7 @@ SPDX-License-Identifier: MPL-2.0
 	--field: #8a8fb0;
 	--shadow: rgba(20, 24, 58, 0.08);
 	--focus: #4338ca;
+	--font-code: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
 
 	/* Zustände */
 	--success: #0f766e;
@@ -557,4 +558,67 @@ SPDX-License-Identifier: MPL-2.0
 	--focus: #ffb020;
 	background-color: #4338ca;
 	color: #ffffff;
+}
+
+/* Programmcode und Formeln in Fragen und Antworten */
+.inline-code {
+	border-radius: 0.3em;
+	background-color: color-mix(in srgb, currentColor 14%, transparent);
+	padding: 0.08em 0.35em;
+	font-family: var(--font-code);
+	font-size: 0.92em;
+	font-weight: 600;
+	white-space: pre-wrap;
+}
+.code-block {
+	max-width: 100%;
+	overflow-x: auto;
+	border-radius: 1rem;
+	background-color: #14183a;
+	padding: 1em 1.25em;
+	color: #f3f4fc;
+	font-size: 1rem;
+	line-height: 1.55;
+	tab-size: 4;
+	text-align: left;
+	white-space: pre;
+}
+.dark .code-block {
+	background-color: #070918;
+}
+.code-block code {
+	font-family: var(--font-code);
+}
+.code-block .hljs-keyword,
+.code-block .hljs-literal {
+	color: #ff9aa6;
+	font-weight: 600;
+}
+.code-block .hljs-string {
+	color: #8fe3d3;
+}
+.code-block .hljs-number {
+	color: #ffc65c;
+}
+.code-block .hljs-built_in,
+.code-block .hljs-title {
+	color: #b9b5ff;
+}
+.code-block .hljs-comment {
+	color: #a9aed2;
+	font-style: italic;
+}
+/* Auf Papier ohne dunkle Fläche */
+.code-block.on-paper {
+	border: 1px solid #8a8fb0;
+	background-color: #fff;
+	color: #14183a;
+	font-size: 0.875rem;
+	white-space: pre-wrap;
+}
+.code-block.on-paper span {
+	color: inherit;
+}
+.katex-display {
+	margin: 0;
 }

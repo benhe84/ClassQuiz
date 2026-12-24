@@ -4,7 +4,11 @@ SPDX-License-Identifier: MPL-2.0
 -->
 <script lang="ts">
 	import { run } from 'svelte/legacy';
-	import type { EditorData } from '$lib/quiz_types';
+	import type { Answers, EditorData } from '$lib/quiz_types';
+	import { has_markup } from '$lib/markup.svelte';
+	import RichText from '$lib/components/RichText.svelte';
+	import FormulaTools from '$lib/editor/FormulaTools.svelte';
+	import CodeEditor from '$lib/editor/CodeEditor.svelte';
 	import { QuizQuestionType } from '$lib/quiz_types';
 	import RangeEditor from '$lib/editor/RangeSelectorEditorPart.svelte';
 	import { reach } from 'yup';
@@ -47,8 +51,15 @@ SPDX-License-Identifier: MPL-2.0
 		VOTING: $t('words.voting'),
 		TEXT: $t('words.text'),
 		ORDER: $t('words.order'),
-		CHECK: $t('words.check_choice')
+		CHECK: $t('words.check_choice'),
+		MATCH: $t('design.match'),
+		GAP: $t('design.gap_text')
 	};
+
+	// Formeln und Code zeigt der Editor als Vorschau, denn die Felder enthalten den Quelltext
+	const get_previews = (answers: Answers): string[] =>
+		(Array.isArray(answers) ? answers.flatMap((a) => [a.answer, a.match]) : []).filter(has_markup);
+	let last_field: HTMLElement | undefined = $state();
 
 	const duplicate = () => {
 		const copy = JSON.parse(JSON.stringify(data.questions[selected_question]));
@@ -80,7 +91,13 @@ SPDX-License-Identifier: MPL-2.0
 {:else}
 	{@const type = data.questions[selected_question].type}
 	<div class="grid items-start gap-6 xl:grid-cols-[1fr_16rem]">
-		<div class="card flex min-w-0 flex-col gap-7 sm:p-7">
+		<div
+			class="card flex min-w-0 flex-col gap-7 sm:p-7"
+			onfocusin={(e) => {
+				const field = e.target as HTMLElement;
+				if (field.matches('input[type="text"], textarea:not(#q_code), .rich-text')) last_field = field;
+			}}
+		>
 			<div>
 				<span class="label">{$t('words.question')} {selected_question + 1}</span>
 				{#key unique}
@@ -92,6 +109,18 @@ SPDX-License-Identifier: MPL-2.0
 						)}
 						bind:text={data.questions[selected_question].question}
 					/>
+					{#if has_markup(data.questions[selected_question].question)}
+						<div class="bg-surface-2 mt-3 rounded-2xl px-5 py-4">
+							<p class="label">{$t('design.preview')}</p>
+							<p class="text-xl font-semibold">
+								<RichText text={data.questions[selected_question].question} />
+							</p>
+						</div>
+					{/if}
+					<div class="mt-2 flex flex-col gap-1">
+						<FormulaTools target={last_field} />
+						<CodeEditor bind:code={data.questions[selected_question].code} />
+					</div>
 				{/key}
 			</div>
 
@@ -149,6 +178,28 @@ SPDX-License-Identifier: MPL-2.0
 					{:then c}
 						<c.default bind:data bind:selected_question />
 					{/await}
+				{:else if type === QuizQuestionType.MATCH}
+					{#await import('$lib/editor/MatchEditorPart.svelte')}
+						<Spinner my_20={false} />
+					{:then c}
+						{#key unique}<c.default bind:data {selected_question} />{/key}
+					{/await}
+				{:else if type === QuizQuestionType.GAP}
+					{#await import('$lib/editor/GapEditorPart.svelte')}
+						<Spinner my_20={false} />
+					{:then c}
+						{#key unique}<c.default bind:data {selected_question} />{/key}
+					{/await}
+				{/if}
+				{#if get_previews(data.questions[selected_question].answers).length > 0}
+					<div class="bg-surface-2 mt-4 rounded-2xl px-5 py-4">
+						<p class="label">{$t('design.preview')}</p>
+						<ul class="flex flex-wrap gap-x-8 gap-y-3 text-lg font-semibold">
+							{#each get_previews(data.questions[selected_question].answers) as preview}
+								<li><RichText text={preview} plain /></li>
+							{/each}
+						</ul>
+					</div>
 				{/if}
 			</div>
 		</div>

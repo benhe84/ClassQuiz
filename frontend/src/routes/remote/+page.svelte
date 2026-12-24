@@ -5,6 +5,9 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
+	import CodeBlock from '$lib/components/CodeBlock.svelte';
+	import PartsSolution from '$lib/components/PartsSolution.svelte';
 	import { page } from '$app/state';
 	import { socket } from '$lib/socket';
 	import type { QuizData } from '$lib/quiz_types';
@@ -231,7 +234,8 @@ SPDX-License-Identifier: MPL-2.0
 					</p>
 					<p class="font-display text-4xl font-extrabold tabular-nums">{timer_res}</p>
 				</div>
-				<h2 class="text-2xl font-bold">{@html active.question}</h2>
+				<h2 class="text-2xl font-bold"><RichText text={active.question} /></h2>
+				<CodeBlock code={active.code} class="text-sm" />
 				{#if active.image}
 					<img
 						src="/api/v1/storage/download/{active.image}"
@@ -248,12 +252,13 @@ SPDX-License-Identifier: MPL-2.0
 								class:opacity-45={active.type !== QuizQuestionType.VOTING && !answer.right}
 							>
 								<AnswerShape index={i} />
-								<span class="min-w-0 flex-1">{answer.answer}</span>
+								<span class="min-w-0 flex-1"><RichText text={answer.answer} plain /></span>
 								{#if answer.right}✓{/if}
 							</li>
 						{/each}
 					</ul>
 				{/if}
+				<PartsSolution question={active} />
 				{#if timer_res === '0' && !is_final && active.type === QuizQuestionType.VOTING && question_results}
 					{#await import('$lib/play/admin/voting_results.svelte')}
 						<Spinner my_20={false} />

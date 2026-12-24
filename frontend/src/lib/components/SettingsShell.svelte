@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 benhe84
 SPDX-License-Identifier: MPL-2.0
 -->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { getLocalization } from '$lib/i18n';
 
@@ -11,16 +11,21 @@ SPDX-License-Identifier: MPL-2.0
 
 	let { children }: { children?: import('svelte').Snippet } = $props();
 
+	let is_admin = $state(false);
 	let links = $derived([
 		{ href: '/account/settings', label: $t('design.set_profile') },
 		{ href: '/account/settings/security', label: $t('design.set_security') },
 		{ href: '/account/settings/devices', label: $t('design.sessions') },
 		{ href: '/account/controllers', label: 'Controller' },
-		{ href: '/account/settings/api-keys', label: $t('design.api_keys') }
+		{ href: '/account/settings/api-keys', label: $t('design.api_keys') },
+		...(is_admin ? [{ href: '/account/settings/accounts', label: $t('design.accounts') }] : [])
 	]);
 	// Am Handy ist die Leiste breiter als der Bildschirm
 	let nav: HTMLElement;
-	onMount(() => {
+	onMount(async () => {
+		const res = await fetch('/api/v1/admin/status').catch(() => undefined);
+		if (res?.ok) is_admin = (await res.json()).admin;
+		await tick();
 		const active = nav.querySelector<HTMLElement>('[aria-current]');
 		if (active) nav.scrollLeft = active.offsetLeft - 16;
 	});

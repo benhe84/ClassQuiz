@@ -1,0 +1,15 @@
+<!--
+SPDX-FileCopyrightText: 2026 benhe84
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+# Matching
+
+## Summary
+- Connect terms with their explanations, with 2 to 10 pairs
+- The explanations are shuffled for the players
+- Every right pair scores, but only a complete answer counts as right in the results
+
+## Use case
+- Technical terms and their definitions

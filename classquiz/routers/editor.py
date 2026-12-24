@@ -11,7 +11,6 @@ import asyncpg.exceptions
 import bleach
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
-import html
 
 from classquiz.config import (
     settings,
@@ -115,10 +114,12 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput, last_change: datetime
                     quiz_input.questions[i].answers[i2].color = bleach.clean(answer.color, tags=[], strip=True)
                 if answer.answer == "":
                     quiz_input.questions[i].answers[i2].answer = None
-                if answer.answer is not None:
-                    quiz_input.questions[i].answers[i2].answer = html.unescape(
-                        bleach.clean(answer.answer, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
-                    )
+        if question.type == QuizQuestionType.GAP:
+            question.answers.wrong_words = [word.strip() for word in question.answers.wrong_words if word.strip()]
+        if question.code is not None:
+            # Trailing spaces and tabs would only make the lines wider
+            lines = question.code.replace("\r\n", "\n").expandtabs(4).split("\n")
+            question.code = "\n".join(line.rstrip() for line in lines).strip("\n") or None
 
     quiz_input.category = await clean_category(quiz_input.category, session_data.user_id)
 

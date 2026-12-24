@@ -5,6 +5,7 @@ from __future__ import annotations
 
 
 import os
+import re
 import uuid
 from datetime import datetime
 from typing import Optional, Self
@@ -14,6 +15,7 @@ import json
 import ormar
 from ormar import ReferentialAction
 from pydantic import (
+    Field,
     BaseModel,
     Json,
     field_validator,
@@ -54,6 +56,7 @@ class User(ormar.Model):
     backup_code: str = ormar.String(max_length=64, min_length=64, nullable=False, default=os.urandom(32).hex())
     totp_secret: str = ormar.String(max_length=32, min_length=32, nullable=True, default=None)
     storage_used: int = ormar.BigInteger(nullable=False, default=0, minimum=0)
+    locked: bool = ormar.Boolean(nullable=False, default=False)
 
     ormar_config = ormar.OrmarConfig(
         tablename="users",
@@ -136,6 +139,8 @@ class QuizQuestionType(str, Enum):
     TEXT = "TEXT"
     ORDER = "ORDER"
     CHECK = "CHECK"
+    MATCH = "MATCH"
+    GAP = "GAP"
 
 
 class TextQuizAnswer(BaseModel):
@@ -143,13 +148,54 @@ class TextQuizAnswer(BaseModel):
     case_sensitive: bool
 
 
+class MatchQuizAnswer(BaseModel):
+    """A pair, for example a term and its explanation."""
+
+    answer: str
+    match: str
+
+
+GAP_REGEX = re.compile(r"\[\[([^\[\]]+)\]\]")
+
+
+class GapQuizAnswer(BaseModel):
+    """Text with gaps like [[solution]] or [[solution|other solution]]."""
+
+    text: str
+    # Either the players pick from the words of the text and some wrong ones, or they have to type
+    word_bank: bool = True
+    wrong_words: list[str] = []
+    case_sensitive: bool = False
+    is_code: bool = False
+
+    def get_parts(self) -> list[str]:
+        """The text before, between and after the gaps"""
+        return GAP_REGEX.split(self.text)[::2]
+
+    def get_solutions(self) -> list[list[str]]:
+        """All right answers for each gap"""
+        return [
+            [word.strip() for word in gap.split("|") if word.strip()] or [gap] for gap in GAP_REGEX.findall(self.text)
+        ]
+
+
 class QuizQuestion(BaseModel):
     question: str
     time: str  # in Secs
     type: None | QuizQuestionType = QuizQuestionType.ABCD
-    answers: list[ABCDQuizAnswer] | RangeQuizAnswer | list[TextQuizAnswer] | list[VotingQuizAnswer] | str
+    answers: (
+        list[ABCDQuizAnswer]
+        | RangeQuizAnswer
+        | GapQuizAnswer
+        | list[TextQuizAnswer]
+        | list[MatchQuizAnswer]
+        | list[VotingQuizAnswer]
+        | str
+    )
     image: str | None = None
     hide_results: bool | None = False
+    # Program code, which is shown below the question with all of its line breaks and indents
+    code: str | None = Field(default=None, max_length=5000)
 
     @field_validator("answers")
     def answers_not_none_if_abcd_type(cls, v, info: ValidationInfo):
@@ -167,6 +213,10 @@ class QuizQuestion(BaseModel):
             raise ValueError("Answer must be from type SlideElement if type is SLIDE")
         if info.data["type"] == QuizQuestionType.CHECK and not isinstance(v[0], ABCDQuizAnswer):
             raise ValueError("Answers can't be none if type is CHECK")
+        if info.data["type"] == QuizQuestionType.MATCH and not isinstance(v[0], MatchQuizAnswer):
+            raise ValueError("Answer must be from type MatchQuizAnswer if type is MATCH")
+        if info.data["type"] == QuizQuestionType.GAP and not (isinstance(v, GapQuizAnswer) and v.get_solutions()):
+            raise ValueError("Answer must be a text with at least one gap if type is GAP")
         return v
 
 
@@ -573,7 +623,7 @@ class UpdateStorageItem(BaseModel):
 
 class Controller(ormar.Model):
     id: uuid.UUID = ormar.UUID(primary_key=True)
-    user: uuid.UUID | User = ormar.ForeignKey(User)
+    user: uuid.UUID | User = ormar.ForeignKey(User, ondelete=ReferentialAction.CASCADE)
     secret_key: str = ormar.String(nullable=False, max_length=24, min_length=24)
     player_name: str = ormar.Text(nullable=False)
     last_seen: datetime | None = ormar.DateTime(nullable=True)
@@ -591,10 +641,10 @@ class Controller(ormar.Model):
 
 class Rating(ormar.Model):
     id: uuid.UUID = ormar.UUID(primary_key=True)
-    user: uuid.UUID | User = ormar.ForeignKey(User)
+    user: uuid.UUID | User = ormar.ForeignKey(User, ondelete=ReferentialAction.CASCADE)
     positive: bool = ormar.Boolean(nullable=False)
     created_at: datetime = ormar.DateTime(nullable=False, server_default=func.now())
-    quiz: uuid.UUID | Quiz = ormar.ForeignKey(Quiz)
+    quiz: uuid.UUID | Quiz = ormar.ForeignKey(Quiz, ondelete=ReferentialAction.CASCADE)
 
     ormar_config = ormar.OrmarConfig(
         tablename="rating",

@@ -29,6 +29,7 @@ from classquiz.socket_server.helpers import (
     check_answer,
     check_captcha,
     has_already_answered,
+    hide_solution,
 )
 from .models import (
     RejoinGameData,
@@ -311,6 +312,9 @@ async def set_question_number(sid: str, data: str):
     temp_return["type"] = game_data.questions[int(float(data))].type
     if temp_return["type"] == QuizQuestionType.ORDER:
         random.shuffle(temp_return["answers"])
+    without_solution = hide_solution(game_data.questions[int(float(data))])
+    if without_solution is not None:
+        temp_return["answers"] = without_solution
     await sio.emit(
         "set_question_number",
         {
@@ -344,22 +348,22 @@ async def submit_answer(sid: str, data: dict):
         await sio.emit("already_replied", room=sid)
         return
 
-    answer_right, answer = check_answer(game_data, data)
+    # Several gaps or pairs are rated one by one, but only a complete answer is called right
+    share, answer = check_answer(game_data, data)
     latency = int(float(session.get("ping", 0)))
     time_q_started = datetime.fromisoformat(await redis.get(f"game:{session['game_pin']}:current_time"))
     diff = (time_q_started - now).total_seconds() * 1000  # - timedelta(milliseconds=latency)
     score = 0
-    if answer_right:
+    if share:
         score = calculate_score(
             abs(diff) - latency,
             int(float(game_data.questions[question_index].time)),
         )
-        if score > 1000:
-            score = 1000
+        score = round(max(0, min(score, 1000)) * share)
     answer_data = AnswerData(
         username=session["username"],
         answer=answer,
-        right=answer_right,
+        right=share == 1,
         time_taken=abs(diff) - latency,
         score=score,
     )

@@ -20,21 +20,21 @@ async def cache_account(criteria: str, content: str) -> Union[User, None]:
 
     if criteria == "email":
         try:
-            res = await User.objects.get(email=content, verified=True)
+            res = await User.objects.get(email=content, verified=True, locked=False)
         except ormar.exceptions.NoMatch:
             return None
         await insert_into_redis(res, content)
         return res
     elif criteria == "username":
         try:
-            res = await User.objects.get(username=content, verified=True)
+            res = await User.objects.get(username=content, verified=True, locked=False)
         except ormar.exceptions.NoMatch:
             return None
         await insert_into_redis(res, content)
         return res
     elif criteria == "id":
         try:
-            res = await User.objects.get(id=uuid.UUID(content), verified=True)
+            res = await User.objects.get(id=uuid.UUID(content), verified=True, locked=False)
         except ormar.exceptions.NoMatch:
             return None
         await insert_into_redis(res, content)

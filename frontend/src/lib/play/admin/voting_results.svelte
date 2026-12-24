@@ -5,6 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
 	import type { Question } from '$lib/quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types';
 	import { answer_style, get_answer_color } from '$lib/answer_style';
@@ -46,7 +47,7 @@ SPDX-License-Identifier: MPL-2.0
 						? 'font-bold'
 						: 'font-medium'}"
 				>
-					{@html bar.text}
+					<RichText text={bar.text} plain />
 				</p>
 				<div class="bg-surface-2 h-3.5 overflow-hidden rounded-full">
 					<div

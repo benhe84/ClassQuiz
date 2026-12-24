@@ -12,3 +12,6 @@ SPDX-License-Identifier: MPL-2.0
 - [Text](/docs/quiz/question-types/text)
 - [Order](/docs/quiz/question-types/order)
 - [Check Choice](/docs/quiz/question-types/check-choice)
+- [Matching](/docs/quiz/question-types/matching)
+- [Fill in the blanks](/docs/quiz/question-types/fill-in-the-blanks)
+- [Formulas and code](/docs/quiz/question-types/formulas-and-code)

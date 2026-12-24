@@ -34,8 +34,25 @@ class RangeQuizAnswerWithoutSolution(BaseModel):
     max: int
 
 
+class MatchQuizAnswerWithoutSolution(BaseModel):
+    terms: list[str]
+    options: list[str]
+
+
+class GapQuizAnswerWithoutSolution(BaseModel):
+    parts: list[str]
+    words: list[str] | None  # None if the players have to type
+    is_code: bool
+
+
 class ReturnQuestion(QuizQuestion):
-    answers: list[ABCDQuizAnswerWithoutSolution] | RangeQuizAnswerWithoutSolution | list[VotingQuizAnswer]
+    answers: (
+        list[ABCDQuizAnswerWithoutSolution]
+        | RangeQuizAnswerWithoutSolution
+        | MatchQuizAnswerWithoutSolution
+        | GapQuizAnswerWithoutSolution
+        | list[VotingQuizAnswer]
+    )
     type: QuizQuestionType = QuizQuestionType.ABCD
 
     @field_validator("answers")

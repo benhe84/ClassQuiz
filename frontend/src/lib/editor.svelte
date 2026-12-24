@@ -95,7 +95,14 @@ SPDX-License-Identifier: MPL-2.0
 {#await getEditID()}
 	<Spinner />
 {:then _}
-	<form onsubmit={saveQuiz} class="flex min-h-screen flex-col">
+	<form
+		onsubmit={saveQuiz}
+		onkeydown={(e) => {
+			// Die Eingabetaste in einem Feld soll nicht speichern und den Editor schließen
+			if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault();
+		}}
+		class="flex min-h-screen flex-col"
+	>
 		<header
 			class="bg-surface border-base sticky top-0 z-30 flex flex-wrap items-center gap-x-5 gap-y-2 border-b px-4 py-2.5 sm:px-6"
 		>

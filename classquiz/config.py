@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     free_storage_limit: int = 1074000000
     pixabay_api_key: str | None = None
     mods: list[str] = []
+    # Accounts (usernames) which manage all others. If empty, it is the oldest account.
+    admins: list[str] = []
     registration_disabled: bool = False
     # Nicknames in saved results are removed after this time, 0 switches it off
     anonymize_results_after_days: int = 14

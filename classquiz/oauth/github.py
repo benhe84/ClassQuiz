@@ -115,6 +115,7 @@ async def auth(request: Request, response: Response):
             verified=True,
             auth_type=UserAuthTypes.GITHUB,
             avatar=gzipped_user_avatar(),
+            created_at=datetime.now(),
         )
     except asyncpg.exceptions.UniqueViolationError:
         raise HTTPException(status_code=400, detail="User already exists.")

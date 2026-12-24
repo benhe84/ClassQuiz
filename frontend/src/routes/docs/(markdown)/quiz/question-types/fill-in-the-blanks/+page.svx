@@ -1,0 +1,17 @@
+<!--
+SPDX-FileCopyrightText: 2026 benhe84
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+# Fill in the blanks
+
+## Summary
+- Mark a word in the text and turn it into a blank, up to 15 per text
+- The players pick from a list of words or type them
+- Separate several right solutions with a vertical bar
+- Every right blank scores, but only a complete answer counts as right in the results
+
+## Use case
+- Summaries of a topic
+- Missing parts of a program

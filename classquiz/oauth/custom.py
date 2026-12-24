@@ -4,6 +4,7 @@
 
 
 import uuid
+from datetime import datetime
 
 import asyncpg
 from fastapi import APIRouter, Request, HTTPException, Response
@@ -86,6 +87,7 @@ async def auth(request: Request, response: Response):
             auth_type=UserAuthTypes.CUSTOM,
             google_uid=user_data.sub.hex,
             avatar=gzipped_user_avatar(),
+            created_at=datetime.now(),
         )
     # skipcq: PYL-W0703
     except asyncpg.exceptions.UniqueViolationError:

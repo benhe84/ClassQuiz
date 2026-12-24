@@ -1,0 +1,11 @@
+<!--
+SPDX-FileCopyrightText: 2026 benhe84
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+# Formulas and code
+
+- Formulas work in questions and answers. Write them in LaTeX between two dollar signs. The editor has templates for fractions, roots and units.
+- Short code stands between two backticks.
+- For longer programs, use "Add program code" below the question. Indents and line breaks are kept.

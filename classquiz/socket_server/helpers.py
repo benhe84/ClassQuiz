@@ -1,10 +1,15 @@
 # SPDX-FileCopyrightText: 2025 Marlon W (Mawoka)
 #
 # SPDX-License-Identifier: MPL-2.0
+import random
+
 import aiohttp
 from classquiz.config import settings
 from classquiz.db.models import (
     PlayGame,
+    QuizQuestion,
+    MatchQuizAnswer,
+    GapQuizAnswer,
     QuizQuestionType,
     TextQuizAnswer,
     ABCDQuizAnswer,
@@ -43,7 +48,26 @@ async def check_captcha(captcha_data: str | None) -> bool:
         return False
 
 
-def check_answer(game_data: PlayGame, data: SubmitAnswerData) -> (bool, str):
+def hide_solution(question: QuizQuestion) -> dict | list | None:
+    """The answers for the devices of the players, or None if they already contain no solution."""
+    answers = question.answers
+    if question.type == QuizQuestionType.TEXT:
+        return []
+    if question.type == QuizQuestionType.MATCH:
+        options = [a.match for a in answers]
+        random.shuffle(options)
+        return {"terms": [a.answer for a in answers], "options": options}
+    if question.type == QuizQuestionType.GAP:
+        words = None
+        if answers.word_bank:
+            words = [solutions[0] for solutions in answers.get_solutions()] + answers.wrong_words
+            random.shuffle(words)
+        return {"parts": answers.get_parts(), "words": words, "is_code": answers.is_code}
+    return None
+
+
+def check_answer(game_data: PlayGame, data: SubmitAnswerData) -> tuple[bool | float, str]:
+    """Returns whether the answer is right (or which share of it, if it has several parts) and the answer as a text."""
     q_i = int(float(data.question_index))
     q_type = game_data.questions[q_i].type
     q_answers = game_data.questions[q_i].answers
@@ -65,6 +89,10 @@ def check_answer(game_data: PlayGame, data: SubmitAnswerData) -> (bool, str):
             q_answer,
         )
 
+    elif q_type == QuizQuestionType.MATCH:
+        return check_match_question(data.complex_answer, q_answers)
+    elif q_type == QuizQuestionType.GAP:
+        return check_gap_question(data.complex_answer, q_answers)
     elif q_type == QuizQuestionType.CHECK:
         return (
             check_check_question(q_answer, q_answers),
@@ -101,6 +129,37 @@ def check_order_question(
     answer_str = ", ".join(a["answer"] for a in submitted_answers)
     is_correct = submitted_answers == correct_answers
     return is_correct, answer_str
+
+
+NO_ANSWER = "–"
+
+
+def _get_given(complex_answer: list[SubmitAnswerDataOrderType] | None, count: int) -> list[str]:
+    given = [a.answer[:300].strip() for a in (complex_answer or [])[:count]]
+    return given + [""] * (count - len(given))
+
+
+def check_match_question(
+    complex_answer: list[SubmitAnswerDataOrderType] | None, answers: list[MatchQuizAnswer]
+) -> tuple[float, str]:
+    """The players send one explanation for each term, in the order of the terms."""
+    given = _get_given(complex_answer, len(answers))
+    right = sum(match == a.match.strip() for match, a in zip(given, answers))
+    return right / len(answers), "; ".join(f"{a.answer}: {match or NO_ANSWER}" for match, a in zip(given, answers))
+
+
+def check_gap_question(
+    complex_answer: list[SubmitAnswerDataOrderType] | None, answers: GapQuizAnswer
+) -> tuple[float, str]:
+    gaps = answers.get_solutions()
+    given = _get_given(complex_answer, len(gaps))
+    right = sum(
+        check_text_question(
+            word, [TextQuizAnswer(answer=s, case_sensitive=answers.case_sensitive) for s in solutions if word]
+        )
+        for word, solutions in zip(given, gaps)
+    )
+    return right / len(gaps), "; ".join(word or NO_ANSWER for word in given)
 
 
 def check_text_question(answer: str, answers: list[TextQuizAnswer]) -> bool:

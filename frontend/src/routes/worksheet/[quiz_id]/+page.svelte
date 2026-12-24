@@ -5,8 +5,13 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
+	import CodeBlock from '$lib/components/CodeBlock.svelte';
+	import PartsSolution from '$lib/components/PartsSolution.svelte';
+	import GapText from '$lib/components/GapText.svelte';
 	import type { PageData } from './$types';
-	import { browser } from '$app/environment';
+	import { get_gap_parts, get_gap_words, shuffle as mix } from '$lib/parts';
+	import { onMount } from 'svelte';
 	import { getLocalization } from '$lib/i18n';
 	import { QuizQuestionType, type Question } from '$lib/quiz_types';
 	import SourceList from '$lib/components/SourceList.svelte';
@@ -30,13 +35,22 @@ SPDX-License-Identifier: MPL-2.0
 		} while (order.every((v, i) => v === i));
 		return order;
 	};
-	const questions = (quiz?.questions ?? [])
-		.filter((q: Question) => q.type !== QuizQuestionType.SLIDE)
-		.map((q: Question) => ({
-			...q,
-			type: q.type ?? QuizQuestionType.ABCD,
-			order: q.type === QuizQuestionType.ORDER && browser ? shuffle(q.answers.length) : []
-		}));
+	const prepare = () =>
+		(quiz?.questions ?? [])
+			.filter((q: Question) => q.type !== QuizQuestionType.SLIDE)
+			.map((q: Question) => ({
+				...q,
+				type: q.type ?? QuizQuestionType.ABCD,
+				order:
+					q.type === QuizQuestionType.ORDER || q.type === QuizQuestionType.MATCH
+						? shuffle(q.answers.length)
+						: [],
+				words: q.type === QuizQuestionType.GAP ? mix(get_gap_words(q.answers) ?? []) : []
+			}));
+	// Erst im Browser mischen, sonst passen Blatt und Lösung vom Server nicht zusammen
+	let questions: ReturnType<typeof prepare> = $state([]);
+	onMount(() => (questions = prepare()));
+
 
 	const letter = (i: number) => String.fromCharCode(65 + i);
 	const right_letters = (q) =>
@@ -48,6 +62,8 @@ SPDX-License-Identifier: MPL-2.0
 				: `${q.answers.min_correct} – ${q.answers.max_correct}`;
 		if (q.type === QuizQuestionType.TEXT)
 			return q.answers.map((a) => a.answer).join(` ${$t('design.or')} `);
+		if (q.type === QuizQuestionType.MATCH)
+			return q.answers.map((a, i) => `${a.answer}: ${letter(q.order.indexOf(i))}`).join(', ');
 		if (q.type === QuizQuestionType.ORDER) return q.answers.map((a) => a.answer).join(' → ');
 		if (q.type === QuizQuestionType.VOTING) return $t('design.voted');
 		return right_letters(q);
@@ -89,7 +105,8 @@ SPDX-License-Identifier: MPL-2.0
 			<ol class="questions">
 				{#each questions as q, n}
 					<li>
-						<p class="question"><b>{n + 1}.</b> <span>{@html q.question}</span></p>
+						<p class="question"><b>{n + 1}.</b> <span><RichText text={q.question} /></span></p>
+						<CodeBlock code={q.code} class="on-paper mt-2 ml-6" />
 						{#if with_images && q.image}
 							<img
 								src="/api/v1/storage/download/{q.image}"
@@ -102,16 +119,39 @@ SPDX-License-Identifier: MPL-2.0
 							<p class="line half"></p>
 						{:else if q.type === QuizQuestionType.TEXT}
 							<p class="line"></p>
+						{:else if q.type === QuizQuestionType.GAP}
+							{#if q.words.length}
+								<p class="words">
+									{#each q.words as word}<span><RichText text={word} plain /></span>{/each}
+								</p>
+							{/if}
+							<div class="gaps">
+								<GapText parts={get_gap_parts(q.answers.text)} is_code={q.answers.is_code} />
+							</div>
+						{:else if q.type === QuizQuestionType.MATCH}
+							<p class="hint">{$t('design.ws_match')}</p>
+							<div class="match">
+								<ul>
+									{#each q.answers as a}
+										<li><span class="box wide"></span><span><RichText text={a.answer} plain /></span></li>
+									{/each}
+								</ul>
+								<ul>
+									{#each q.order as i, n}
+										<li><b>{letter(n)})</b> <span><RichText text={q.answers[i].match} plain /></span></li>
+									{/each}
+								</ul>
+							</div>
 						{:else if q.type === QuizQuestionType.ORDER}
 							<p class="hint">{$t('design.ws_order')}</p>
 							<ul class="answers">
-								{#each q.order as i}<li><span class="box"></span>{q.answers[i].answer}</li>{/each}
+								{#each q.order as i}<li><span class="box"></span><RichText text={q.answers[i].answer} plain /></li>{/each}
 							</ul>
 						{:else}
 							{#if q.type === QuizQuestionType.CHECK}<p class="hint">{$t('design.ws_check')}</p>{/if}
 							<ul class="answers">
 								{#each q.answers as a, i}
-									<li><span class="box"></span>{letter(i)}) {a.answer}</li>
+									<li><span class="box"></span>{letter(i)})&nbsp;<span><RichText text={a.answer} plain /></span></li>
 								{/each}
 							</ul>
 						{/if}
@@ -126,7 +166,17 @@ SPDX-License-Identifier: MPL-2.0
 				<h2>{$t('design.solution')}: {@html quiz.title}</h2>
 				<ol class="solutions">
 					{#each questions as q, n}
-						<li><b>{n + 1}.</b> <span>{@html q.question}<br /><strong>{solution(q)}</strong></span></li>
+						<li>
+							<b>{n + 1}.</b>
+							<div class="min-w-0 flex-1">
+								<RichText text={q.question} />
+								{#if q.type === QuizQuestionType.GAP}
+									<PartsSolution question={q} />
+								{:else}
+									<br /><strong><RichText text={solution(q)} plain /></strong>
+								{/if}
+							</div>
+						</li>
 					{/each}
 				</ol>
 			</section>
@@ -221,6 +271,40 @@ SPDX-License-Identifier: MPL-2.0
 		height: 1.35rem;
 		border: 1.5px solid #14183a;
 		border-radius: 0.25rem;
+	}
+	.wide {
+		width: 2rem;
+	}
+	.gaps {
+		margin: 0.6rem 0 0 1.6rem;
+		line-height: 2;
+	}
+	.words {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 0.6rem;
+		margin: 0.6rem 0 0 1.6rem;
+	}
+	.words span {
+		border: 1px solid #8a8fb0;
+		border-radius: 0.4rem;
+		padding: 0.1rem 0.6rem;
+	}
+	.match {
+		display: grid;
+		grid-template-columns: 2fr 3fr;
+		gap: 1.5rem;
+		margin: 0.6rem 0 0 1.6rem;
+	}
+	.match ul {
+		display: grid;
+		align-content: start;
+		gap: 0.7rem;
+	}
+	.match li {
+		display: flex;
+		gap: 0.6rem;
+		overflow-wrap: anywhere;
 	}
 	.line {
 		height: 2.4rem;

@@ -40,6 +40,7 @@ SPDX-License-Identifier: MPL-2.0
 		description: string;
 		answers: Answers;
 		type: QuizQuestionType;
+		time?: string;
 	}[] = [
 		{
 			name: $t('words.multiple_choice'),
@@ -66,6 +67,20 @@ SPDX-License-Identifier: MPL-2.0
 			type: QuizQuestionType.ORDER
 		},
 		{
+			name: $t('design.match'),
+			description: $t('design.match_description'),
+			answers: [],
+			type: QuizQuestionType.MATCH,
+			time: '60'
+		},
+		{
+			name: $t('design.gap_text'),
+			description: $t('design.gap_description'),
+			answers: { text: '', word_bank: true, wrong_words: [], case_sensitive: false, is_code: false },
+			type: QuizQuestionType.GAP,
+			time: '60'
+		},
+		{
 			name: $t('words.text'),
 			description: $t('editor.text_description'),
 			answers: [],
@@ -87,7 +102,8 @@ SPDX-License-Identifier: MPL-2.0
 	const add_question = (index: number) => {
 		const empty_question: Question = {
 			type: question_types[index].type,
-			time: '20',
+			// Lesen und Zuordnen dauert länger als Antippen
+			time: question_types[index].time ?? '20',
 			question: '',
 			image: undefined,
 			answers: question_types[index].answers

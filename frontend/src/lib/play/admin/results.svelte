@@ -5,6 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
 	import VotingResults from './voting_results.svelte';
 	import { flip } from 'svelte/animate';
 	import { fly } from 'svelte/transition';
@@ -97,7 +98,7 @@ SPDX-License-Identifier: MPL-2.0
 			<h1
 				class="text-[length:calc(var(--fit)*clamp(1.5rem,2.4vw,2.75rem))] font-bold [overflow-wrap:anywhere]"
 			>
-				{@html question.question}
+				<RichText text={question.question} />
 			</h1>
 			<VotingResults data={new_data} {question} />
 		</section>

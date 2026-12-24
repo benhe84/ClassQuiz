@@ -5,6 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
 	import { getLocalization } from '$lib/i18n';
 	import type { Question } from '$lib/quiz_types';
 	import type { QuestionStat } from './stats';
@@ -71,7 +72,7 @@ SPDX-License-Identifier: MPL-2.0
 						<label class="flex min-h-12 cursor-pointer items-center gap-3 py-2">
 							<input type="checkbox" class="h-5 w-5 shrink-0" value={i} bind:group={selected} />
 							<span class="min-w-0 flex-1 [overflow-wrap:anywhere]"
-								>{i + 1}. {@html questions[i].question}</span
+								>{i + 1}. <RichText text={questions[i].question} /></span
 							>
 							<strong class="tabular-nums">{stats[i].percent} %</strong>
 						</label>

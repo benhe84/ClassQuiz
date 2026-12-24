@@ -22,6 +22,7 @@ from classquiz.cache import get_cache
 from classquiz.config import settings, redis
 from datetime import datetime
 from classquiz.db.models import User, TokenData, ApiKey
+from classquiz.helpers.accounts import get_admin_ids
 
 settings = settings()
 
@@ -148,11 +149,9 @@ async def get_current_moderator(token: str = Depends(oauth2_scheme)):
 
 async def get_admin_user(token: str = Depends(oauth2_scheme)) -> User:
     user = await get_current_user(token)
-    admin_user = await User.objects.order_by(User.created_at.asc()).get()
-    if admin_user.id == user.id:
+    if user.id in await get_admin_ids():
         return user
-    else:
-        raise credentials_exception
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not an admin")
 
 
 async def get_current_user_optional(token: str | None = Depends(optional_oauth2_scheme)) -> User | None:
@@ -187,8 +186,8 @@ async def check_token(token: str = Depends(oauth2_scheme)):
 async def check_api_key(key: str) -> uuid.UUID | None:
     redis_res = await redis.get(f"apikey:{key}")
     if redis_res is None:
-        key2 = await ApiKey.objects.get_or_none(key=key)
-        if key2 is None:
+        key2 = await ApiKey.objects.select_related(ApiKey.user).get_or_none(key=key)
+        if key2 is None or key2.user.locked:
             return None
         else:
             await redis.set(f"apikey:{key}", key2.user.id.hex, ex=3600)

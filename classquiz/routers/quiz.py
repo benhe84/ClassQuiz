@@ -106,7 +106,7 @@ async def start_quiz(
         for question in quiz.questions:
             if question["type"] == QuizQuestionType.RANGE:
                 continue
-            if question["type"] == QuizQuestionType.SLIDE:
+            if question["type"] in (QuizQuestionType.SLIDE, QuizQuestionType.GAP):
                 continue
             random.shuffle(question["answers"])
 

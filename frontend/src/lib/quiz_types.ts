@@ -36,7 +36,9 @@ export enum QuizQuestionType {
 	SLIDE = 'SLIDE', // eslint-disable-line no-unused-vars
 	TEXT = 'TEXT', // eslint-disable-line no-unused-vars
 	ORDER = 'ORDER', // eslint-disable-line no-unused-vars
-	CHECK = 'CHECK' // eslint-disable-line no-unused-vars
+	CHECK = 'CHECK', // eslint-disable-line no-unused-vars
+	MATCH = 'MATCH', // eslint-disable-line no-unused-vars
+	GAP = 'GAP' // eslint-disable-line no-unused-vars
 }
 
 export interface RangeQuizAnswer {
@@ -49,6 +51,22 @@ export interface RangeQuizAnswer {
 export interface TextQuizAnswer {
 	answer: string;
 	case_sensitive: boolean;
+}
+
+/** Ein Paar, zum Beispiel Begriff und Erklärung */
+export interface MatchQuizAnswer {
+	answer: string;
+	match: string;
+}
+
+export interface GapQuizAnswer {
+	/** Text mit Lücken: [[Lösung]] oder [[Lösung|andere Lösung]] */
+	text: string;
+	/** Wörter zur Auswahl statt Eintippen */
+	word_bank: boolean;
+	wrong_words: string[];
+	case_sensitive: boolean;
+	is_code: boolean;
 }
 
 export interface OrderQuizAnswer {
@@ -64,6 +82,8 @@ export interface Question {
 	image?: string;
 	answers: Answers;
 	hide_results?: boolean;
+	/** Mehrzeiliger Programmcode unter der Frage */
+	code?: string | null;
 }
 
 export type Answers =
@@ -72,7 +92,9 @@ export type Answers =
 	| VotingAnswer[]
 	| string
 	| TextQuizAnswer[]
-	| OrderQuizAnswer[];
+	| OrderQuizAnswer[]
+	| MatchQuizAnswer[]
+	| GapQuizAnswer;
 
 export interface Answer {
 	right: boolean;

@@ -4,11 +4,16 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
+	import CodeBlock from '$lib/components/CodeBlock.svelte';
+	import PartsSolution from '$lib/components/PartsSolution.svelte';
+	import GapText from '$lib/components/GapText.svelte';
 	import { QuizQuestionType } from '$lib/quiz_types';
 	import type { QuizData } from '$lib/quiz_types';
 	import MediaComponent from '$lib/editor/MediaComponent.svelte';
 	import AnswerShape from '$lib/components/AnswerShape.svelte';
 	import { answer_style } from '$lib/answer_style';
+	import { get_gap_parts } from '$lib/parts';
 	import { fit } from '$lib/fit';
 	import { getLocalization } from '$lib/i18n';
 
@@ -37,6 +42,7 @@ SPDX-License-Identifier: MPL-2.0
 				: 'grid-cols-4'
 	);
 	let row_height = $derived(has_tiles && question.answers.length <= 4 ? 20 : 13);
+	let is_parts = $derived([QuizQuestionType.MATCH, QuizQuestionType.GAP].includes(question.type));
 	let has_solution = $derived(
 		[QuizQuestionType.ABCD, QuizQuestionType.CHECK].includes(question.type)
 	);
@@ -53,8 +59,9 @@ SPDX-License-Identifier: MPL-2.0
 				: 'text-center'}"
 			style="font-size: calc(var(--fit) * {is_long ? 'clamp(1.75rem, 3.4vw, 4rem)' : 'clamp(2.25rem, 4.8vw, 5.5rem)'})"
 		>
-			{@html question.question}
+			<RichText text={question.question} />
 		</h1>
+		<CodeBlock code={question.code} big />
 		{#if question.image}
 			<MediaComponent
 				src={question.image}
@@ -82,7 +89,7 @@ SPDX-License-Identifier: MPL-2.0
 					<span
 						class="min-w-0 flex-1 text-[length:calc(var(--fit)*clamp(1.375rem,2.5vw,3rem))] leading-tight font-bold [overflow-wrap:anywhere]"
 					>
-						{answer.answer}
+						<RichText text={answer.answer} plain />
 						{#if time_up && has_solution && answer.right}
 							<span class="block whitespace-nowrap">✓ {$t('words.correct')}</span>
 						{/if}
@@ -90,6 +97,22 @@ SPDX-License-Identifier: MPL-2.0
 				</div>
 			{/each}
 		</div>
+	{:else if is_parts && time_up}
+		<PartsSolution
+			{question}
+			class="mx-auto max-w-6xl pb-[4vh] {question.type === QuizQuestionType.MATCH ? 'w-full' : ''} text-[length:calc(var(--fit)*clamp(1.25rem,2vw,2.5rem))]"
+		/>
+	{:else if is_parts}
+		{#if question.type === QuizQuestionType.GAP}
+			<GapText
+				parts={get_gap_parts(question.answers.text)}
+				is_code={question.answers.is_code}
+				class="mx-auto max-w-6xl text-[length:calc(var(--fit)*clamp(1.25rem,2vw,2.5rem))]"
+			/>
+		{/if}
+		<p class="text-secondary pb-[6vh] text-center text-2xl lg:text-3xl">
+			{$t(question.type === QuizQuestionType.GAP ? 'design.gap_hint' : 'design.match_hint')}
+		</p>
 	{:else if time_up}
 		<div class="flex flex-wrap justify-center gap-4 pb-[6vh]">
 			{#if question.type === QuizQuestionType.RANGE}
@@ -102,7 +125,7 @@ SPDX-License-Identifier: MPL-2.0
 				{#each question.answers as answer, i}
 					<p class="solution">
 						{#if question.type === QuizQuestionType.ORDER}{i + 1}.
-						{/if}{answer.answer}
+						{/if}<RichText text={answer.answer} plain />
 					</p>
 				{/each}
 			{/if}

@@ -17,8 +17,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.email = null;
 		return resolve(event);
 	}
+	// The login page redirects everyone who is signed in, so it must not trust a token
+	// whose account was locked or signed out in the meantime
+	const is_login = event.url.pathname === '/account/login';
 	// if token expires, do a request to get a new one and set the response-cookies on the response
-	if (Date.now() >= jwt.exp * 1000) {
+	if (Date.now() >= jwt.exp * 1000 || is_login) {
 		const res = await fetch(`${process.env.API_URL}/api/v1/users/check`, {
 			method: 'GET',
 			headers: {
@@ -29,12 +32,18 @@ export const handle: Handle = async ({ event, resolve }) => {
 		if (res.ok) {
 			event.locals.email = await res.text();
 			const resp = await resolve(event);
+			const new_cookie = res.headers.get('set-cookie');
 			try {
-				resp.headers.set('Set-Cookie', res.headers.get('set-cookie'));
+				if (new_cookie) resp.headers.set('Set-Cookie', new_cookie);
 			} catch {
 				/* empty */
 			}
 			return resp;
+		}
+		if (res.status === 401) {
+			event.cookies.delete('access_token', { path: '/', secure: false });
+			event.locals.email = null;
+			return resolve(event);
 		}
 	}
 	event.locals.email = jwt.sub;

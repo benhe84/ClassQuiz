@@ -59,7 +59,7 @@ async def rememberme_middleware(request: Request, call_next) -> Response:
             .select_related(UserSession.user)
             .get_or_none()
         )
-        if (user_session is None) or (user_session.user is None):
+        if (user_session is None) or (user_session.user is None) or user_session.user.locked:
             response: Response = await call_next(request)
             return response
         access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)

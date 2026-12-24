@@ -3,6 +3,7 @@ SPDX-FileCopyrightText: 2023 Marlon W (Mawoka)
 SPDX-License-Identifier: MPL-2.0
 -->
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
 	import type { PageData } from './$types';
 	import AnswerMatrix from './answer_matrix.svelte';
 	import RepeatQuestions from './repeat_questions.svelte';
@@ -87,7 +88,7 @@ SPDX-License-Identifier: MPL-2.0
 						{$t('design.discuss_again', { n: hardest + 1 })}
 					</h2>
 					<p class="font-display text-xl font-bold [overflow-wrap:anywhere] sm:text-2xl">
-						{@html result.questions[hardest].question}
+						<RichText text={result.questions[hardest].question} />
 					</p>
 				</div>
 				<p class="text-lg font-bold text-[#ffb020]">

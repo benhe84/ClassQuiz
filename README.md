@@ -29,7 +29,8 @@ ClassQuiz ist eine quelloffene Quizplattform für den Unterricht, die du selbst 
 
 **Quiz erstellen**
 
-- Fragetypen: Multiple-Choice, Mehrfachauswahl, Zahlenbereich, Reihenfolge, Texteingabe und Abstimmung, dazu Folien ohne Frage
+- Fragetypen: Multiple-Choice, Mehrfachauswahl, Zahlenbereich, Reihenfolge, Texteingabe, Zuordnen, Lückentext und Abstimmung, dazu Folien ohne Frage
+- Formeln mit Brüchen, Wurzeln und Einheiten, Programmcode mit Einrückungen und Farben
 - Bilder und Videos hochladen oder Bilder bei Pixabay suchen
 - Kategorien: vorgeschlagene Fächer oder eigene Namen wie „Lernfeld 4“
 - Import aus Kahoot! und Excel, Export als Excel- oder ClassQuiz-Datei
@@ -49,11 +50,14 @@ ClassQuiz ist eine quelloffene Quizplattform für den Unterricht, die du selbst 
 **Allgemein**
 
 - Hell und dunkel, für Beamer, Computer und Handy
+- Kontenverwaltung: Konten anlegen, sperren und löschen, auch bei ausgeschalteter Registrierung
 - Anmeldung mit Passwort, auf Wunsch mit zweitem Faktor, Google, GitHub oder eigenem OpenID-Dienst
 
 ## Was ist anders als im Original?
 
 - Neue Gestaltung aller Seiten und neues Icon
+- Zuordnen, Lückentext, Formeln und Programmcode
+- Kontenverwaltung für das Kollegium
 - Teammodus, Freigaben, Arbeitsblätter, Duplizieren und Wiederholungsquiz
 - Spitznamen in gespeicherten Ergebnissen verschwinden nach 14 Tagen
 - Kategorien mit Filter in der Quizübersicht und unter „Erkunden“
@@ -119,7 +123,8 @@ Diese Werte kommen ebenfalls in die `docker-compose.override.yml`:
 | Variable | Zweck |
 | --- | --- |
 | `PIXABAY_API_KEY` | Bildersuche. Den kostenlosen Schlüssel zeigt Pixabay nach der Anmeldung in der [API-Dokumentation](https://pixabay.com/api/docs/) an. |
-| `REGISTRATION_DISABLED` | `"True"` verhindert neue Konten, zum Beispiel sobald das Kollegium angemeldet ist. |
+| `REGISTRATION_DISABLED` | `"True"` schaltet die offene Registrierung aus. Neue Konten legst du dann in der Kontenverwaltung an. |
+| `ADMINS` | Konten, die alle anderen verwalten, zum Beispiel `'["ben"]'`. Ohne diese Angabe ist es das älteste Konto. |
 | `MODS` | Konten, die gemeldete Inhalte prüfen dürfen, zum Beispiel `'["anna", "ben"]'` |
 | `FREE_STORAGE_LIMIT` | Speicherplatz je Konto in Byte, voreingestellt ist rund 1 GB |
 | `ANONYMIZE_RESULTS_AFTER_DAYS` | Nach so vielen Tagen ersetzt ClassQuiz die Spitznamen in Ergebnissen durch Nummern, voreingestellt sind 14. Mit `0` bleiben sie erhalten. |
@@ -131,6 +136,20 @@ Einige Schalter der Oberfläche werden beim Bauen festgelegt und stehen in `fron
 - `VITE_REGISTRATION_DISABLED` blendet die Registrierung aus. Setze es zusammen mit `REGISTRATION_DISABLED`.
 - `VITE_CAPTCHA_ENABLED` schaltet das Captcha ein. Dazu gehört dein eigener Websiteschlüssel in `VITE_HCAPTCHA` oder `VITE_RECAPTCHA`.
 - `VITE_GOOGLE_AUTH_ENABLED` und `VITE_GITHUB_AUTH_ENABLED` zeigen die Anmeldung über diese Dienste. Die Zugangsdaten dafür sind in der `docker-compose.yml` beschrieben.
+
+### Konten verwalten
+
+Registriere dich nach dem ersten Start sofort selbst: Das älteste Konto verwaltet alle anderen. Unter „Einstellungen“ findest du dann „Konten verwalten“.
+
+- **Anlegen:** Du bekommst einen Link, mit dem die Person ihr Passwort selbst festlegt. Er gilt 7 Tage und funktioniert einmal. Gib ihn nur an diese Person weiter.
+- **Sperren:** Das Konto wird sofort überall abgemeldet, auch API-Schlüssel funktionieren nicht mehr. Quiz und Ergebnisse bleiben erhalten.
+- **Löschen:** Das Konto verschwindet mit allen Quiz, Ergebnissen und Dateien.
+
+Soll ein anderes Konto diese Aufgabe übernehmen oder sollen es mehrere sein, trage die Anmeldenamen unter `ADMINS` ein. Diese Konten müssen schon bestehen, sonst könnte sich jemand unter einem der Namen registrieren.
+
+### Formeln schreiben
+
+Formeln stehen in LaTeX-Schreibweise zwischen zwei Dollarzeichen, zum Beispiel `$\frac{1}{2}$` oder `$9{,}81\,\mathrm{\frac{m}{s^2}}$`. Im Editor gibt es dafür Vorlagen und eine Vorschau. Die Darstellung übernimmt [KaTeX](https://katex.org/) auf deinem eigenen Server.
 
 ## Aktualisieren
 

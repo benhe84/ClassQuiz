@@ -3,6 +3,9 @@ SPDX-FileCopyrightText: 2023 Marlon W (Mawoka)
 SPDX-License-Identifier: MPL-2.0
 -->
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
+	import CodeBlock from '$lib/components/CodeBlock.svelte';
+	import PartsSolution from '$lib/components/PartsSolution.svelte';
 	import { QuizQuestionType } from '$lib/quiz_types';
 	import { getLocalization } from '$lib/i18n';
 	import type { Question } from '$lib/quiz_types';
@@ -50,15 +53,18 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 <div class="flex flex-col gap-6">
+	<CodeBlock code={question.code} />
 	<!-- Answer distribution -->
-	{#if question.type !== QuizQuestionType.ORDER && question.type !== QuizQuestionType.RANGE}
+	{#if question.type === QuizQuestionType.MATCH || question.type === QuizQuestionType.GAP}
+		<PartsSolution {question} />
+	{:else if question.type !== QuizQuestionType.ORDER && question.type !== QuizQuestionType.RANGE}
 		<div class="flex flex-col gap-3">
 			{#each question.answers as answer}
 				{@const count = get_answer_count_for_answer(answer.answer)}
 				{@const percent = answers.length > 0 ? (count / answers.length) * 100 : 0}
 				<div class="flex items-center gap-3">
 					<span class="w-36 shrink-0 truncate font-semibold">
-						{answer.answer}
+						<RichText text={answer.answer} plain />
 					</span>
 					<div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-2">
 						<div
@@ -115,7 +121,7 @@ SPDX-License-Identifier: MPL-2.0
 						<td>
 							{(answer.time_taken / 1000).toFixed(3)}s
 						</td>
-						<td>{answer.answer}</td>
+						<td><RichText text={answer.answer} plain /></td>
 						{#if question.type !== QuizQuestionType.VOTING}
 							<td>
 								{#if answer.right}✅{:else}❌{/if}

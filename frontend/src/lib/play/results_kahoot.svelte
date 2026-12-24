@@ -50,6 +50,8 @@ SPDX-License-Identifier: MPL-2.0
 	const my_rank = ranking.findIndex(([name]) => name === username) + 1;
 	const my_result = question_results.find((r) => r.username === username);
 	const good = is_voting || Boolean(my_result?.right);
+	// Beim Zuordnen und beim Lückentext gibt es auch Punkte für einzelne Teile
+	const partly = !good && (my_result?.score ?? 0) > 0;
 	const gap = my_rank > 1 ? ranking[0][1] - total_scores[username] : 0;
 </script>
 
@@ -60,14 +62,17 @@ SPDX-License-Identifier: MPL-2.0
 				{#if good}
 					<path d="M3 1h18a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z" fill="#fff" />
 					<path d="M6.5 12.5l3.8 3.8 7.4-8.2" fill="none" stroke="#0f766e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+				{:else if partly}
+					<path d="M3 1h18a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z" fill="#ffb020" />
+					<path d="M6 12h12" fill="none" stroke="#14183a" stroke-width="2.6" stroke-linecap="round" />
 				{:else}
 					<path d="M8 1h8v7h7v8h-7v7H8v-7H1V8h7z" fill="#ff7a8a" transform="rotate(45 12 12)" />
 				{/if}
 			</svg>
 			<h1 class="text-5xl font-extrabold">
-				{is_voting ? $t('design.thanks') : good ? $t('design.correct') : $t('design.wrong')}
+				{is_voting ? $t('design.thanks') : good ? $t('design.correct') : partly ? $t('design.partly') : $t('design.wrong')}
 			</h1>
-			{#if good && !is_voting}
+			{#if (good || partly) && !is_voting}
 				<p class="text-xl">{$t('design.you_get', { points: round_scores[username] ?? 0 })}</p>
 			{/if}
 		</div>

@@ -5,6 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
 	import type { Question } from '$lib/quiz_types';
 	import { answer_style } from '$lib/answer_style';
 	import AnswerShape from '$lib/components/AnswerShape.svelte';
@@ -38,7 +39,7 @@ SPDX-License-Identifier: MPL-2.0
 			onclick={() => toggle(i)}
 		>
 			<AnswerShape index={i} class={game_mode === 'kahoot' ? 'h-24 w-24' : 'h-12 w-12 sm:h-16 sm:w-16'} />
-			{#if game_mode !== 'kahoot'}<span>{answer.answer}</span>{/if}
+			{#if game_mode !== 'kahoot'}<span><RichText text={answer.answer} plain /></span>{/if}
 			{#if selected[i]}<span class="check" aria-hidden="true">✓</span>{/if}
 		</button>
 	{/each}

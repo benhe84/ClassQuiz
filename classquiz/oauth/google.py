@@ -4,6 +4,7 @@
 
 
 import uuid
+from datetime import datetime
 
 import asyncpg
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -89,6 +90,7 @@ async def auth(request: Request, response: Response):
             auth_type=UserAuthTypes.GOOGLE,
             google_uid=user_data.sub,
             avatar=gzipped_user_avatar(),
+            created_at=datetime.now(),
         )
     except asyncpg.exceptions.UniqueViolationError:
         raise HTTPException(status_code=400, detail="User already exists.")

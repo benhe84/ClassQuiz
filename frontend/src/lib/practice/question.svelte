@@ -4,8 +4,20 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
+	import CodeBlock from '$lib/components/CodeBlock.svelte';
+	import PartsSolution from '$lib/components/PartsSolution.svelte';
+	import MatchInput from '$lib/play/questions/match.svelte';
+	import GapInput from '$lib/play/questions/gap.svelte';
 	import type { Question } from '$lib/quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types';
+	import {
+		get_gap_parts,
+		get_gap_words,
+		rate_gaps,
+		rate_pairs,
+		shuffle
+	} from '$lib/parts';
 	import { onDestroy } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { getLocalization } from '$lib/i18n';
@@ -31,7 +43,10 @@ SPDX-License-Identifier: MPL-2.0
 	const interval = setInterval(() => {
 		if (done) return clearInterval(interval);
 		time_left -= 1;
-		if (time_left <= 0) finish(false);
+		if (time_left <= 0) {
+			if (is_parts) check_parts();
+			else finish(false);
+		}
 	}, 1000);
 	onDestroy(() => clearInterval(interval));
 
@@ -82,6 +97,23 @@ SPDX-License-Identifier: MPL-2.0
 				slider_value[0] <= question.answers.max_correct
 		);
 
+	// Zuordnen und Lückentext
+	let given: string[] = $state([]);
+	let part_result: boolean[] = $state([]);
+	const is_parts = [QuizQuestionType.MATCH, QuizQuestionType.GAP].includes(question.type);
+	const options =
+		question.type === QuizQuestionType.MATCH ? shuffle(question.answers.map((a) => a.match)) : [];
+	const gap_words =
+		question.type === QuizQuestionType.GAP ? get_gap_words(question.answers) : null;
+	const words = gap_words && shuffle(gap_words);
+	const check_parts = () => {
+		part_result =
+			question.type === QuizQuestionType.MATCH
+				? rate_pairs(question.answers, given)
+				: rate_gaps(question.answers, given);
+		finish(part_result.every(Boolean));
+	};
+
 	// Reihenfolge
 	const original =
 		question.type === QuizQuestionType.ORDER
@@ -116,7 +148,8 @@ SPDX-License-Identifier: MPL-2.0
 				></div>
 			</div>
 		</div>
-		<h1 class="text-3xl font-bold sm:text-4xl">{@html question.question}</h1>
+		<h1 class="text-3xl font-bold sm:text-4xl"><RichText text={question.question} /></h1>
+		<CodeBlock code={question.code} />
 	{/if}
 
 	{#if question.image}
@@ -139,7 +172,7 @@ SPDX-License-Identifier: MPL-2.0
 					onclick={() => choose(i)}
 				>
 					<AnswerShape index={i} class="h-8 w-8" />
-					<span class="min-w-0 flex-1">{answer.answer}</span>
+					<span class="min-w-0 flex-1"><RichText text={answer.answer} plain /></span>
 					{#if done && answer.right}<span>✓ {$t('words.correct')}</span>{/if}
 				</button>
 			{/each}
@@ -187,7 +220,7 @@ SPDX-License-Identifier: MPL-2.0
 			{#each order as answer, i (answer.id)}
 				<li class="card flex items-center gap-2 p-2 pl-5" animate:flip={{ duration: 200 }}>
 					<span class="text-muted w-6 font-bold">{i + 1}</span>
-					<span class="min-w-0 flex-1 text-xl font-bold">{answer.answer}</span>
+					<span class="min-w-0 flex-1 text-xl font-bold"><RichText text={answer.answer} plain /></span>
 					{#if !done}
 						<button type="button" class="icon-btn" aria-label={$t('design.move_up')} disabled={i === 0} onclick={() => move(i, -1)}><svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg></button>
 						<button type="button" class="icon-btn" aria-label={$t('design.move_down')} disabled={i === order.length - 1} onclick={() => move(i, 1)}><svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l-7 7-7-7" /></svg></button>
@@ -200,12 +233,36 @@ SPDX-License-Identifier: MPL-2.0
 				{$t('words.submit')}
 			</button>
 		{/if}
+	{:else if question.type === QuizQuestionType.MATCH}
+		<MatchInput
+			terms={question.answers.map((a) => a.answer)}
+			{options}
+			bind:given
+			disabled={done}
+		/>
+	{:else if question.type === QuizQuestionType.GAP}
+		<GapInput
+			parts={get_gap_parts(question.answers.text)}
+			{words}
+			is_code={question.answers.is_code}
+			bind:given
+			disabled={done}
+		/>
 	{:else if question.type === QuizQuestionType.SLIDE}
 		{#await import('$lib/play/admin/slide.svelte')}
 			<Spinner my_20={false} />
 		{:then c}
 			<c.default {question} />
 		{/await}
+	{/if}
+
+	{#if is_parts && !done}
+		<button
+			type="button"
+			class="btn btn-ink btn-lg self-start"
+			disabled={!given.some((g) => g.trim())}
+			onclick={check_parts}>{$t('words.submit')}</button
+		>
 	{/if}
 
 	{#if done && question.type !== QuizQuestionType.SLIDE}
@@ -218,11 +275,16 @@ SPDX-License-Identifier: MPL-2.0
 					? $t('design.voted')
 					: is_right
 						? $t('design.correct')
-						: $t('design.wrong')}
+						: part_result.some(Boolean)
+							? $t('design.partly')
+							: $t('design.wrong')}
 			</p>
 			{#if question.type === QuizQuestionType.TEXT}
 				<p class="mt-1 text-lg">
-					{$t('design.solution')}: {question.answers.map((a) => a.answer).join(', ')}
+					{$t('design.solution')}: <RichText
+						text={question.answers.map((a) => a.answer).join(', ')}
+						plain
+					/>
 				</p>
 			{:else if question.type === QuizQuestionType.RANGE}
 				<p class="mt-1 text-lg">
@@ -230,8 +292,21 @@ SPDX-License-Identifier: MPL-2.0
 						? question.answers.min_correct
 						: `${question.answers.min_correct} – ${question.answers.max_correct}`}
 				</p>
+			{:else if is_parts}
+				<p class="mt-1 text-lg">
+					{$t('design.parts_right', {
+						n: part_result.filter(Boolean).length,
+						total: part_result.length
+					})}
+				</p>
 			{/if}
 		</div>
+		{#if is_parts && !is_right}
+			<section class="flex flex-col gap-3">
+				<h2 class="section-title">{$t('design.solution')}</h2>
+				<PartsSolution {question} class="text-lg" />
+			</section>
+		{/if}
 	{/if}
 </div>
 

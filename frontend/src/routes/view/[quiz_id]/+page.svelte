@@ -1,4 +1,7 @@
 <script lang="ts">
+	import RichText from '$lib/components/RichText.svelte';
+	import CodeBlock from '$lib/components/CodeBlock.svelte';
+	import PartsSolution from '$lib/components/PartsSolution.svelte';
 	import DownloadQuiz from '$lib/components/DownloadQuiz.svelte';
 	import { getLocalization } from '$lib/i18n';
 	import { createTippy } from 'svelte-tippy';
@@ -152,7 +155,7 @@
 						onclick={() => (open_question = open_question === i ? null : i)}
 					>
 						<span class="text-muted w-6 shrink-0 font-bold">{i + 1}</span>
-						<span class="min-w-0 flex-1 text-lg font-semibold">{@html question.question}</span>
+						<span class="min-w-0 flex-1 text-lg font-semibold"><RichText text={question.question} /></span>
 						<span class="hidden shrink-0 gap-2 sm:flex">
 							<span class="chip">{type_labels[String(question.type)] ?? question.type}</span>
 							<span class="chip">{question.time} s</span>
@@ -184,12 +187,13 @@
 								</div>
 							{/if}
 
+							<CodeBlock code={question.code} class="mb-4" />
 							{#if question.type === QuizQuestionType.ABCD || question.type === QuizQuestionType.CHECK || question.type === undefined}
 								<div class="grid gap-3 sm:grid-cols-2">
 									{#each question.answers as a, idx}
 										<div class="answer-tile" style={answer_style(a.color, idx)}>
 											<AnswerShape index={idx} />
-											<span class="min-w-0 flex-1">{a.answer}</span>
+											<span class="min-w-0 flex-1"><RichText text={a.answer} plain /></span>
 											{#if a.right}<span>✓ {$t('words.correct')}</span>{/if}
 										</div>
 									{/each}
@@ -206,16 +210,18 @@
 								<ol class="flex flex-col gap-2">
 									{#each question.answers as a, idx}
 										<li class="bg-surface-2 flex gap-3 rounded-xl px-4 py-3 font-semibold">
-											<span class="text-muted">{idx + 1}</span>{a.answer}
+											<span class="text-muted">{idx + 1}</span><RichText text={a.answer} plain />
 										</li>
 									{/each}
 								</ol>
 							{:else if question.type === QuizQuestionType.VOTING || question.type === QuizQuestionType.TEXT}
 								<ul class="grid gap-2 sm:grid-cols-2">
 									{#each question.answers as a}
-										<li class="bg-surface-2 rounded-xl px-4 py-3 font-semibold">{a.answer}</li>
+										<li class="bg-surface-2 rounded-xl px-4 py-3 font-semibold"><RichText text={a.answer} plain /></li>
 									{/each}
 								</ul>
+							{:else if question.type === QuizQuestionType.MATCH || question.type === QuizQuestionType.GAP}
+								<PartsSolution {question} />
 							{:else if question.type === QuizQuestionType.SLIDE}
 								{#await import('$lib/play/admin/slide.svelte')}
 									<Spinner my_20={false} />
