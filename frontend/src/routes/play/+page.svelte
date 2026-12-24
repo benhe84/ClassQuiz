@@ -17,6 +17,7 @@ SPDX-License-Identifier: MPL-2.0
 	import ShowEndScreen from '$lib/play/admin/final_results.svelte';
 	import KahootResults from '$lib/play/results_kahoot.svelte';
 	import { getLocalization } from '$lib/i18n';
+	import type { TeamScore } from '$lib/teams';
 	import Cookies from 'js-cookie';
 	import { get_foreground_color } from '$lib/helpers';
 	import { onDestroy } from 'svelte';
@@ -66,6 +67,8 @@ SPDX-License-Identifier: MPL-2.0
 	});
 
 	let question: Question = $state();
+	let my_team: number | null = $state(null);
+	let team_scores: TeamScore[] = $state([]);
 
 	let preventReload = true;
 
@@ -108,14 +111,22 @@ SPDX-License-Identifier: MPL-2.0
 	// Socket-events
 	socket.on('joined_game', (data) => {
 		gameData = data;
+		my_team = data.team ?? null;
 		// eslint-disable-next-line no-undef
 		plausible('Joined Game', { props: { game_id: gameData.game_id } });
 		Cookies.set('joined_game', JSON.stringify({ sid: socket.id, username, game_pin }), {
 			expires: 3600
 		});
 	});
+	socket.on('teams', (teams) => {
+		my_team = teams[username] ?? my_team;
+	});
+	socket.on('team_scores', (scores) => {
+		team_scores = scores;
+	});
 	socket.on('rejoined_game', (data) => {
 		gameData = data;
+		my_team = data.team ?? null;
 		if (data.started) {
 			gameMeta.started = true;
 		}
@@ -148,11 +159,11 @@ SPDX-License-Identifier: MPL-2.0
 	});
 
 	socket.on('username_already_exists', () => {
-		window.alert('Username already exists!');
+		window.alert($t('design.name_taken'));
 	});
 
 	socket.on('kick', () => {
-		window.alert('You got kicked');
+		window.alert($t('design.kicked'));
 		preventReload = false;
 		game_pin = '';
 		username = '';
@@ -187,12 +198,13 @@ SPDX-License-Identifier: MPL-2.0
 	{#if !gameMeta.started && gameData === undefined}
 		<JoinGame bind:game_pin bind:game_mode bind:username />
 	{:else if JSON.stringify(final_results) !== JSON.stringify([null])}
-		<ShowEndScreen bind:data={scores} show_final_results={true} {username} />
+		<ShowEndScreen bind:data={scores} show_final_results={true} {username} {team_scores} {my_team} />
 	{:else if gameData !== undefined && question_index === ''}
 		<ShowTitle
 			title={gameData.title}
 			description={gameData.description}
 			cover_image={gameData.cover_image}
+			team={my_team}
 		/>
 	{:else if gameMeta.started && gameData !== undefined && question_index !== '' && answer_results === undefined}
 		{#key unique}
@@ -209,6 +221,8 @@ SPDX-License-Identifier: MPL-2.0
 					{username}
 					question_results={answer_results}
 					is_voting={question?.type === QuizQuestionType.VOTING}
+					{team_scores}
+					{my_team}
 					bind:scores
 				/>
 			{/key}

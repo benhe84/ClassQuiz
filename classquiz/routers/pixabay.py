@@ -92,6 +92,7 @@ async def save_pixabay_image(id: int, user: User = Depends(get_current_user)) ->
         deleted_at=None,
         alt_text=None,
         imported=True,
+        source=image.get_source().model_dump(),
     )
     await file_obj.save()
     await arq.enqueue_job("calculate_hash", file_id.hex)

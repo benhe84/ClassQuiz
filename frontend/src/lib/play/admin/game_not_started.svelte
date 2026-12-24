@@ -6,6 +6,8 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import ControllerCodeDisplay from '$lib/components/controller/code.svelte';
 	import { getLocalization } from '$lib/i18n';
+	import AnswerShape from '$lib/components/AnswerShape.svelte';
+	import { answer_style } from '$lib/answer_style';
 	import { fade, scale } from 'svelte/transition';
 	import { SocketGameControls } from '$lib/play/admin/socket_game_controls.ts';
 	import type { GameState } from '$lib/play/admin/game_state';
@@ -32,7 +34,20 @@ SPDX-License-Identifier: MPL-2.0
 	// Der PIN kommt als Text oder Zahl an
 	const pin = String(game_pin);
 	let player_count = $derived(game_state.players.length);
+	let team_count = $derived(game_state.quiz_data?.teams ?? 0);
 </script>
+
+{#snippet name_button(player: { username: string })}
+	<button
+		onclick={() => socket_game_controls.kick_player(player.username, game_state.players)}
+		class="bg-surface w-full rounded-2xl text-left leading-tight font-bold [overflow-wrap:anywhere] text-white transition hover:bg-[#ff7a8a] hover:text-[#14183a] hover:line-through {team_count
+			? 'min-h-11 px-4 py-2 text-lg lg:text-[clamp(1.125rem,1.4vw,1.5rem)]'
+			: 'min-h-15 px-5 py-3 text-xl lg:text-[clamp(1.25rem,1.8vw,2rem)]'}"
+		title={$t('design.kick', { name: player.username })}
+	>
+		{player.username}
+	</button>
+{/snippet}
 
 <div class="flex min-h-0 flex-1 flex-col md:flex-row">
 	<section
@@ -98,20 +113,47 @@ SPDX-License-Identifier: MPL-2.0
 		</div>
 
 		{#if player_count > 0}
-			<ul class="-m-1 grid min-h-0 grid-cols-2 gap-3 overflow-y-auto p-1 lg:grid-cols-3 2xl:grid-cols-4">
-				{#each game_state.players as player (player.username)}
-					<li in:scale={{ duration: 200, start: 0.8 }}>
-						<button
-							onclick={() =>
-								socket_game_controls.kick_player(player.username, game_state.players)}
-							class="bg-surface min-h-15 w-full rounded-2xl px-5 py-3 text-left text-xl leading-tight font-bold [overflow-wrap:anywhere] transition hover:bg-[#ff7a8a] hover:text-[#14183a] hover:line-through lg:text-[clamp(1.25rem,1.8vw,2rem)]"
-							title={$t('design.kick', { name: player.username })}
-						>
-							{player.username}
-						</button>
-					</li>
-				{/each}
-			</ul>
+			{#if team_count}
+				<div
+					class="-m-1 grid min-h-0 auto-rows-max gap-4 overflow-y-auto p-1 sm:grid-cols-2 {team_count ===
+					3
+						? 'xl:grid-cols-3'
+						: ''}"
+				>
+					{#each Array(team_count) as _, team}
+						{@const members = game_state.players.filter(
+							(p) => game_state.player_teams[p.username] === team
+						)}
+						<section class="rounded-2xl p-4" style={answer_style(null, team)}>
+							<h2
+								class="mb-3 flex items-center gap-3 text-xl font-bold lg:text-[clamp(1.25rem,1.8vw,2rem)]"
+							>
+								<AnswerShape index={team} class="h-[1em] w-[1em]" />
+								<span class="flex-1">{$t(`design.team_${team}`)}</span>
+								<span class="tabular-nums">{members.length}</span>
+							</h2>
+							<ul class="flex flex-wrap gap-2">
+								{#each members as player (player.username)}
+									<li in:scale={{ duration: 200, start: 0.8 }}>{@render name_button(player)}</li>
+								{/each}
+							</ul>
+						</section>
+					{/each}
+				</div>
+				<button
+					type="button"
+					class="btn btn-secondary self-start"
+					onclick={() => socket_game_controls.mix_teams()}>{$t('design.team_mix')}</button
+				>
+			{:else}
+				<ul
+					class="-m-1 grid min-h-0 grid-cols-2 gap-3 overflow-y-auto p-1 lg:grid-cols-3 2xl:grid-cols-4"
+				>
+					{#each game_state.players as player (player.username)}
+						<li in:scale={{ duration: 200, start: 0.8 }}>{@render name_button(player)}</li>
+					{/each}
+				</ul>
+			{/if}
 			<p class="text-secondary mt-auto text-lg">{$t('design.kick_hint')}</p>
 		{:else}
 			<p class="text-secondary text-2xl">{$t('design.nobody')}</p>

@@ -12,10 +12,10 @@ import pyotp
 import pytest
 from fastapi.testclient import TestClient
 
-from classquiz.db.models import AnswerData, AnswerDataList, TextQuizAnswer
+from classquiz.db.models import AnswerData, AnswerDataList, RangeQuizAnswer, TextQuizAnswer
 from classquiz.routers.results import get_percent_right
 from classquiz.socket_server import add_answer, helpers
-from classquiz.socket_server.helpers import check_text_question
+from classquiz.socket_server.helpers import check_range_question, check_text_question
 
 PASSWORD = "geheim1234"
 QUIZ = {
@@ -223,3 +223,8 @@ def test_percent_right_ignores_votings():
     questions = [{"type": "ABCD"}, {"type": "VOTING"}]
     assert get_percent_right(questions, [[{"right": True}, {"right": False}], [{"right": False}]]) == 50
     assert get_percent_right(questions[1:], [[{"right": False}]]) is None
+
+
+def test_wrong_number_is_a_wrong_answer():
+    answers = RangeQuizAnswer(min=0, max=10, min_correct=4, max_correct=6)
+    assert [check_range_question(a, answers) for a in ("5", "7", "", "x")] == [True, False, False, False]

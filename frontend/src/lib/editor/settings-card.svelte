@@ -43,24 +43,26 @@ SPDX-License-Identifier: MPL-2.0
 		<CategoryInput id="category-input" bind:value={data.category} />
 	</div>
 
-	<fieldset>
-		<legend class="label">{$t('design.visibility')}</legend>
-		<div class="grid gap-3 sm:grid-cols-2">
-			{#each [{ value: false, name: $t('words.private'), hint: $t('design.private_hint') }, { value: true, name: $t('words.public'), hint: $t('design.public_hint') }] as option}
-				<button
-					type="button"
-					aria-pressed={data.public === option.value}
-					onclick={() => (data.public = option.value)}
-					class="rounded-2xl border-2 p-4 text-left transition {data.public === option.value
-						? 'bg-primary-soft border-[var(--link)]'
-						: 'border-base hover:bg-surface-2'}"
-				>
-					<span class="block text-lg font-bold">{option.name}</span>
-					<span class="text-secondary block text-[0.9375rem]">{option.hint}</span>
-				</button>
-			{/each}
-		</div>
-	</fieldset>
+	{#if !data.shared_with_me}
+		<fieldset>
+			<legend class="label">{$t('design.visibility')}</legend>
+			<div class="grid gap-3 sm:grid-cols-2">
+				{#each [{ value: false, name: $t('words.private'), hint: $t('design.private_hint') }, { value: true, name: $t('words.public'), hint: $t('design.public_hint') }] as option}
+					<button
+						type="button"
+						aria-pressed={data.public === option.value}
+						onclick={() => (data.public = option.value)}
+						class="rounded-2xl border-2 p-4 text-left transition {data.public === option.value
+							? 'bg-primary-soft border-[var(--link)]'
+							: 'border-base hover:bg-surface-2'}"
+					>
+						<span class="block text-lg font-bold">{option.name}</span>
+						<span class="text-secondary block text-[0.9375rem]">{option.hint}</span>
+					</button>
+				{/each}
+			</div>
+		</fieldset>
+	{/if}
 
 	<div>
 		<span class="label">{$t('design.cover')}</span>

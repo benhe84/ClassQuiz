@@ -5,9 +5,12 @@
 
 import asyncio
 import enum
+from urllib.parse import quote
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 from pydantic import BaseModel
+
+from classquiz.db.models import FileSource
 
 
 class ImageType(str, enum.Enum):
@@ -95,10 +98,26 @@ class Hit(BaseModel):
 
     id: int
     pageURL: str
+    type: str = "photo"
     tags: str = ""
     webformatURL: str
     largeImageURL: str
     user: str = ""
+    user_id: int | None = None
+
+    def get_source(self) -> FileSource:
+        """Pixabay images have no title, so the tags are used instead."""
+        media = "photo" if self.type == "photo" else "illustration" if self.type == "illustration" else "graphic"
+        profile = f"{quote(self.user)}-{self.user_id}/" if self.user_id else ""
+        return FileSource(
+            media=media,
+            title=self.tags or f"Pixabay {self.id}",
+            title_url=self.pageURL,
+            author=self.user or "Pixabay",
+            author_url=f"https://pixabay.com/users/{profile}",
+            license="Pixabay",
+            license_url="https://pixabay.com/service/license-summary/",
+        )
 
 
 class GetImagesResponse(BaseModel):

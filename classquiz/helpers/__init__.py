@@ -40,6 +40,7 @@ async def generate_spreadsheet(
     quiz: Quiz,
     player_fields: dict[str, Any],
     player_scores: dict[str, Any],
+    teams: dict[str, int] | None = None,
 ) -> BytesIO:
     storage = BytesIO()
     workbook = xlsxwriter.Workbook(storage, {"in_memory": True})
@@ -48,9 +49,13 @@ async def generate_spreadsheet(
     _ = player_worksheet.write(0, 0, "Username")
     _ = player_worksheet.write(0, 1, "Score")
     _ = player_worksheet.write(0, 2, "Custom-Field")
+    if teams:
+        _ = player_worksheet.write(0, 3, "Team")
     for i, player in enumerate(player_scores.keys()):
         player_worksheet.write(i + 1, 0, player)
         player_worksheet.write(i + 1, 1, player_scores[player])
+        if teams and player in teams:
+            player_worksheet.write(i + 1, 3, teams[player] + 1)
         try:
             player_worksheet.write(i + 1, 2, player_fields[player])
         except KeyError:

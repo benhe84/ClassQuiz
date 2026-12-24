@@ -14,8 +14,10 @@ from pydantic import BaseModel
 
 from classquiz.auth import get_current_user
 from classquiz.db import database
-from classquiz.db.models import User, GameResults, QuizQuestionType
+from classquiz.db.models import User, GameResults, OnlyId, QuizQuestionType
 from classquiz.helpers import generate_spreadsheet
+from classquiz.helpers.anonymize import get_anonymize_date
+from classquiz.helpers.copy_quiz import create_copy
 
 router = APIRouter()
 
@@ -82,12 +84,44 @@ async def get_results_by_quiz(quiz_id: UUID, user: User = Depends(get_current_us
 
 
 @router.get("/{game_id}")
-async def get_game_result(game_id: UUID, user: User = Depends(get_current_user)) -> GameResults:
+async def get_game_result(game_id: UUID, user: User = Depends(get_current_user)) -> dict:
     res = await GameResults.objects.select_related(GameResults.quiz).get_or_none(user=user.id, id=game_id)
     if res is None:
         raise HTTPException(status_code=404, detail="Game Result not found")
-    else:
-        return res
+    return {**res.model_dump(mode="json"), "anonymize_date": get_anonymize_date(res)}
+
+
+@router.delete("/{game_id}")
+async def delete_game_result(game_id: UUID, user: User = Depends(get_current_user)) -> None:
+    res = await GameResults.objects.get_or_none(user=user.id, id=game_id)
+    if res is None:
+        raise HTTPException(status_code=404, detail="Game Result not found")
+    await res.delete()
+
+
+class QuizFromResultInput(BaseModel):
+    title: str
+    questions: list[int]
+
+
+@router.post("/{game_id}/quiz")
+async def create_quiz_from_result(
+    game_id: UUID, data: QuizFromResultInput, user: User = Depends(get_current_user)
+) -> OnlyId:
+    """Creates a new quiz from some questions of a game, to repeat them."""
+    res = await GameResults.objects.select_related(GameResults.quiz).get_or_none(user=user.id, id=game_id)
+    if res is None:
+        raise HTTPException(status_code=404, detail="Game Result not found")
+    if not data.questions or not all(0 <= i < len(res.questions) for i in data.questions):
+        raise HTTPException(status_code=400, detail="Questions don't exist")
+    quiz = await create_copy(
+        user=user,
+        title=data.title,
+        description=res.description,
+        questions=[res.questions[i] for i in sorted(set(data.questions))],
+        category=res.quiz.category,
+    )
+    return OnlyId(id=quiz.id)
 
 
 class _SetNoteInput(BaseModel):
@@ -113,6 +147,7 @@ async def export_result(result_id: UUID, user: User = Depends(get_current_user))
         quiz_results={str(i): answers for i, answers in enumerate(res.answers)},
         player_fields=res.custom_field_data or {},
         player_scores=res.player_scores or {},
+        teams=res.teams,
     )
     filename = urllib.parse.quote(f"ClassQuiz-{res.title}-{res.timestamp.strftime('%Y-%m-%d')}.xlsx")
     return StreamingResponse(

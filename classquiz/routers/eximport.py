@@ -13,6 +13,8 @@ import xlsxwriter
 from aiohttp import ClientSession
 from fastapi import APIRouter, Depends, File, UploadFile, HTTPException
 from fastapi.responses import StreamingResponse
+from classquiz.helpers.access import get_quiz
+from classquiz.helpers.sources import clean_source, get_sources
 from classquiz.helpers.category import clean_category
 from classquiz.auth import get_current_user
 from classquiz.config import storage, settings, arq, ALLOWED_MIME_TYPES
@@ -37,9 +39,9 @@ class UUIDEncoder(json.JSONEncoder):
 
 
 async def get_exportable_quiz(quiz_id: uuid.UUID, user: User) -> Quiz:
-    """Public quizzes can be exported by everyone, private ones only by their owner."""
-    quiz = await Quiz.objects.get_or_none(id=quiz_id)
-    if quiz is None or (not quiz.public and quiz.user_id.id != user.id):
+    """Public quizzes can be exported by everyone, private ones only by those who have access to them."""
+    quiz = await get_quiz(quiz_id, user)
+    if quiz is None:
         raise HTTPException(status_code=404, detail="Quiz not found")
     return quiz
 
@@ -48,6 +50,12 @@ async def get_exportable_quiz(quiz_id: uuid.UUID, user: User) -> Quiz:
 async def export_quiz(quiz_id: uuid.UUID, user: User = Depends(get_current_user)):
     quiz = await get_exportable_quiz(quiz_id, user)
     image_urls = {}
+    # The key is the same as the one of the image, -1 is the cover
+    sources = {
+        str(-1 if s.place == "cover" else s.question): s.source.model_dump()
+        for s in await get_sources(quiz)
+        if s.place != "background"
+    }
     for i, question in enumerate(quiz.questions):
         if question["image"] is None:
             continue
@@ -61,6 +69,7 @@ async def export_quiz(quiz_id: uuid.UUID, user: User = Depends(get_current_user)
     del quiz_dict["user_id"], quiz_dict["id"]
     quiz_dict["created_at"] = quiz_dict["created_at"].isoformat()
     quiz_dict["updated_at"] = quiz_dict["updated_at"].isoformat()
+    quiz_dict["sources"] = sources
     quiz_json = json.dumps(quiz_dict, cls=UUIDEncoder)
     bin_data = gzip.compress(quiz_json.encode("utf-8"), compresslevel=9)
     bin_data = bin_data + quiz_delimiter
@@ -99,6 +108,7 @@ async def import_quiz(file: UploadFile = File(), user: User = Depends(get_curren
     decompressed_quiz = gzip.decompress(split_data)
     quiz_dict = json.loads(decompressed_quiz.decode("utf-8"))
     image_splits = images.split(image_delimiter)
+    sources = quiz_dict.pop("sources", None) or {}
     quiz_id = uuid.uuid4()
     image_urls = {}
     for image_split in image_splits:
@@ -122,6 +132,7 @@ async def import_quiz(file: UploadFile = File(), user: User = Depends(get_curren
             size=0,
             deleted_at=None,
             alt_text=None,
+            source=clean_source(sources.get(str(index))),
         )
         await storage.upload(file_name=file_id.hex, file_data=img_data, mime_type=mime_type)
         await file_obj.save()

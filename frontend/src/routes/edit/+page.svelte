@@ -57,6 +57,8 @@ SPDX-License-Identifier: MPL-2.0
 					temp_data.questions[i].type = QuizQuestionType[question.type];
 				}
 			}
+			const me = await fetch('/api/v1/users/me');
+			temp_data.shared_with_me = me.ok && (await me.json()).id !== temp_data.user_id?.id;
 			quiz_data = temp_data;
 			return;
 		}

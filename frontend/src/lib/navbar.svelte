@@ -102,7 +102,7 @@ SPDX-License-Identifier: MPL-2.0
 	{/if}
 {/snippet}
 
-<header class="bg-surface border-base sticky top-0 z-40 border-b">
+<header class="print:hidden bg-surface border-base sticky top-0 z-40 border-b">
 	<div class="mx-auto flex max-w-[76rem] items-center gap-5 px-4 py-2.5 sm:px-8">
 		<a href="/" class="shrink-0"><Logo /></a>
 

@@ -23,6 +23,7 @@ from classquiz.routers import (
     editor,
     live,
     eximport,
+    shares,
     login,
     sitemap,
     remote,
@@ -116,6 +117,7 @@ app.include_router(
     include_in_schema=False,
 )
 app.include_router(editor.router, tags=["editor"], prefix="/api/v1/editor", include_in_schema=True)
+app.include_router(shares.router, tags=["shares"], prefix="/api/v1/shares", include_in_schema=True)
 app.include_router(
     eximport.router,
     tags=["export", "import"],

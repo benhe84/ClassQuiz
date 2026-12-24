@@ -13,6 +13,7 @@
 	import ModComponent from './ModComponent.svelte';
 	import { answer_style } from '$lib/answer_style';
 	import AnswerShape from '$lib/components/AnswerShape.svelte';
+	import SourceList from '$lib/components/SourceList.svelte';
 	import QuizCover from '$lib/components/QuizCover.svelte';
 	import { fade } from 'svelte/transition';
 
@@ -113,6 +114,9 @@
 							{$t('words.download')}
 						</button>
 					{/if}
+					<a href="/worksheet/{quiz.id}" class="btn btn-secondary btn-lg">
+						{$t('design.worksheet')}
+					</a>
 					{#if quiz.imported_from_kahoot && quiz.kahoot_id}
 						<a
 							href="https://create.kahoot.it/details/{quiz.kahoot_id}"
@@ -227,6 +231,8 @@
 			{/each}
 		</ol>
 	</section>
+
+	<SourceList quiz_id={quiz.id} />
 
 	<p>
 		<a href="mailto:report@mawoka.eu?subject=Report quiz {quiz.id}" class="link">

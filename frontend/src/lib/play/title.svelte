@@ -7,15 +7,18 @@ SPDX-License-Identifier: MPL-2.0
 	import { getLocalization } from '$lib/i18n';
 	import AnswerShape from '$lib/components/AnswerShape.svelte';
 
+	import { answer_style } from '$lib/answer_style';
+
 	const { t } = getLocalization();
 
 	interface Props {
 		title: string;
 		description: string;
 		cover_image: string | undefined;
+		team?: number | null;
 	}
 
-	let { title, description, cover_image }: Props = $props();
+	let { title, description, cover_image, team = null }: Props = $props();
 </script>
 
 <div class="bg-base flex min-h-dvh w-full flex-col items-center justify-center gap-7 px-6 py-12 text-center">
@@ -30,6 +33,16 @@ SPDX-License-Identifier: MPL-2.0
 		<h1 class="text-5xl font-extrabold">{$t('design.you_are_in')}</h1>
 		<p class="text-secondary text-xl" role="status">{$t('design.wait_start')}</p>
 	</div>
+	{#if team !== null}
+		<p
+			class="flex items-center gap-3 rounded-2xl px-6 py-4 text-2xl font-extrabold"
+			style={answer_style(null, team)}
+			role="status"
+		>
+			<AnswerShape index={team} class="h-8 w-8" />
+			{$t(`design.team_${team}`)}
+		</p>
+	{/if}
 	{#if cover_image}
 		<img
 			class="max-h-48 rounded-2xl object-contain"

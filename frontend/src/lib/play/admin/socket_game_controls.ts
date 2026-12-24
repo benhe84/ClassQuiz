@@ -34,6 +34,10 @@ export class SocketGameControls {
 		this.socket.emit('get_final_results', {});
 	}
 
+	mix_teams() {
+		this.socket.emit('mix_teams', {});
+	}
+
 	start_game() {
 		this.socket.emit('start_game', '');
 	}

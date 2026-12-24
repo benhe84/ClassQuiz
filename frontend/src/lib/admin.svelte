@@ -144,6 +144,7 @@ SPDX-License-Identifier: MPL-2.0
 					bind:data={game_state.player_scores}
 					question={active_question}
 					new_data={game_state.question_results}
+					team_scores={game_state.team_scores}
 				/>
 			{/await}
 		{/if}

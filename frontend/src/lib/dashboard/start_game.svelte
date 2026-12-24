@@ -17,6 +17,7 @@ SPDX-License-Identifier: MPL-2.0
 	let custom_field = $state('');
 	let cqcs_enabled = $state(false);
 	let randomized_answers = $state(false);
+	let teams = $state(0);
 	const tippy = createTippy({ arrow: true, animation: 'perspective-subtle', placement: 'top-start', allowHTML: true });
 
 	onMount(() => {
@@ -34,7 +35,7 @@ SPDX-License-Identifier: MPL-2.0
 		const rand_parsed = randomized_answers ? 'True' : 'False';
 		const captcha_param = captcha_enabled && captcha_selected ? 'True' : 'False';
 		const res = await fetch(
-			`/api/v1/quiz/start/${id}?captcha_enabled=${captcha_param}&game_mode=${selected_game_mode}&custom_field=${custom_field}&cqcs_enabled=${cqcs_parsed}&randomize_answers=${rand_parsed}`,
+			`/api/v1/quiz/start/${id}?captcha_enabled=${captcha_param}&game_mode=${selected_game_mode}&custom_field=${encodeURIComponent(custom_field)}&cqcs_enabled=${cqcs_parsed}&randomize_answers=${rand_parsed}&teams=${teams}`,
 			{ method: 'POST' }
 		);
 		if (res.status !== 200) {
@@ -85,6 +86,24 @@ SPDX-License-Identifier: MPL-2.0
 				<span class="text-secondary mt-1 block text-[0.9375rem]">{$t('start_game.old_school_mode_description')}</span>
 			</button>
 		</div>
+
+		<fieldset>
+			<legend class="label">{$t('design.team_mode')}</legend>
+			<div class="flex flex-wrap gap-1.5">
+				{#each [0, 2, 3, 4] as count}
+					<button
+						type="button"
+						aria-pressed={teams === count}
+						onclick={() => (teams = count)}
+						class="btn px-4 {teams === count ? 'btn-ink' : 'btn-secondary'}"
+						>{count ? $t('design.team_count', { n: count }) : $t('design.team_off')}</button
+					>
+				{/each}
+			</div>
+			{#if teams}
+				<p class="text-secondary mt-2 text-[0.9375rem]">{$t('design.team_hint')}</p>
+			{/if}
+		</fieldset>
 
 		<div>
 			<label class="label" for="custom_field">{$t('design.optional_field')}</label>

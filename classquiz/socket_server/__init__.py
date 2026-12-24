@@ -40,6 +40,7 @@ from .models import (
     ConnectSessionIdEvent,
 )
 
+from classquiz.socket_server.teams import get_team_scores, get_teams, join_team, leave_team, shuffle_teams
 from classquiz.socket_server.export_helpers import save_quiz_to_storage
 from classquiz.socket_server.session import get_session, save_session
 
@@ -140,7 +141,7 @@ async def rejoin_game(sid: str, data: dict):
     await sio.enter_room(sid, data.game_pin)
     await sio.emit(
         "rejoined_game",
-        game_data.to_player_data(),
+        {**game_data.to_player_data(), "team": await join_team(game_data, data.username)},
         room=sid,
     )
 
@@ -178,9 +179,10 @@ async def join_game(sid: str, data: dict):
         "admin": False,
     }
     await save_session(sid, sio, session)
+    team = await join_team(game_data, data.username)
     await sio.emit(
         "joined_game",
-        game_data.to_player_data(),
+        {**game_data.to_player_data(), "team": team},
         room=sid,
     )
     await redis.set(f"game_session:{data.game_pin}:players:{data.username}", sid, ex=7200)
@@ -197,7 +199,7 @@ async def join_game(sid: str, data: dict):
 
     await sio.emit(
         "player_joined",
-        {"username": data.username, "sid": sid},
+        {"username": data.username, "sid": sid, "team": team},
         room=f"admin:{data.game_pin}",
     )
     # +++ Time-Sync +++
@@ -216,7 +218,27 @@ async def start_game(sid: str, _data: dict):
     game_data.started = True
     await game_data.save(session["game_pin"])
     await redis.delete(f"game_in_lobby:{game_data.user_id.hex}")
+    if game_data.teams:
+        # Players with a controller get their team here
+        await sio.emit("teams", await get_teams(game_data), room=session["game_pin"])
     await sio.emit("start_game", room=session["game_pin"])
+
+
+async def send_team_scores(game_data: PlayGame):
+    if game_data.teams:
+        await sio.emit("team_scores", await get_team_scores(game_data), room=game_data.game_pin)
+
+
+@sio.event
+async def mix_teams(sid: str, _data: dict):
+    session = await get_session(sid, sio)
+    if not session["admin"]:
+        return
+    game_data = await PlayGame.get_from_redis(session["game_pin"])
+    if not game_data.teams or game_data.started:
+        return
+    teams = await shuffle_teams(game_data)
+    await sio.emit("teams", teams, room=session["game_pin"])
 
 
 @sio.event
@@ -257,6 +279,7 @@ async def get_question_results(sid: str, data: dict):
     game_data = await PlayGame.get_from_redis(game_pin)
     game_data.question_show = False
     await game_data.save(game_pin)
+    await send_team_scores(game_data)
     await sio.emit("question_results", answer_data_list.model_dump(), room=game_pin)
 
 
@@ -361,6 +384,7 @@ async def get_final_results(sid: str, _data: dict):
         return
     game_data = await PlayGame.get_from_redis(session["game_pin"])
     results = await generate_final_results(game_data, session["game_pin"])
+    await send_team_scores(game_data)
     await sio.emit("final_results", results, room=session["game_pin"])
 
 
@@ -418,6 +442,7 @@ async def kick_player(sid: str, data: dict):
         f"game_session:{session['game_pin']}:players",
         GamePlayer(username=data.username, sid=player_sid).model_dump_json(),
     )
+    await leave_team(session["game_pin"], data.username)
     await sio.leave_room(player_sid, session["game_pin"])
     await sio.emit("kick", room=player_sid)
 

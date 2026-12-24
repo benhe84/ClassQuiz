@@ -83,8 +83,10 @@ def check_abcd_question(answer: str, answers: ABCDQuizAnswer) -> bool:
 
 
 def check_range_question(answer: str, answers: RangeQuizAnswer) -> bool:
-    if answers.min_correct <= int(float(answer)) <= answers.max_correct:
+    try:
         return answers.min_correct <= int(float(answer)) <= answers.max_correct
+    except ValueError:
+        return False
 
 
 def check_order_question(

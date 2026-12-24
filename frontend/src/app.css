@@ -497,6 +497,13 @@ SPDX-License-Identifier: MPL-2.0
 	}
 }
 
+@media print {
+	html,
+	body {
+		background-color: #ffffff !important;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	::before,

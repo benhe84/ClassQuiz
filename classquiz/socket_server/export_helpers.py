@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from classquiz.config import redis
 from classquiz.db.models import PlayGame, GameResults
+from classquiz.socket_server.teams import get_teams
 
 
 async def save_quiz_to_storage(game_pin: str):
@@ -39,5 +40,6 @@ async def save_quiz_to_storage(game_pin: str):
         title=game.title,
         description=game.description,
         questions=json.dumps(q_return),
+        teams=(await get_teams(game)) or None,
     )
     await data.save()

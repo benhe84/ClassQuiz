@@ -11,7 +11,7 @@ SPDX-License-Identifier: MPL-2.0
     <p>Quiz erstellen, PIN am Beamer zeigen, live mit der Klasse spielen.</p>
 </div>
 
-ClassQuiz ist eine quelloffene Quizplattform für den Unterricht, die du selbst betreiben kannst. Die Schüler brauchen kein Konto: Sie geben am Handy den PIN ein und spielen mit.
+ClassQuiz ist eine quelloffene Quizplattform für den Unterricht, die du selbst betreiben kannst. Die Lernenden brauchen kein Konto: Sie geben am Handy den PIN ein und spielen mit.
 
 > **Eigenständige Weiterentwicklung.** Dieses Repository baut auf [ClassQuiz von Mawoka](https://github.com/mawoka-myblock/ClassQuiz) auf und wird unabhängig davon gepflegt. Oberfläche, Icon und viele Funktionen weichen vom Original ab. Das Original läuft unter [classquiz.de](https://classquiz.de).
 >
@@ -33,12 +33,17 @@ ClassQuiz ist eine quelloffene Quizplattform für den Unterricht, die du selbst 
 - Bilder und Videos hochladen oder Bilder bei Pixabay suchen
 - Kategorien: vorgeschlagene Fächer oder eigene Namen wie „Lernfeld 4“
 - Import aus Kahoot! und Excel, Export als Excel- oder ClassQuiz-Datei
+- Quiz duplizieren oder als Arbeitsblatt mit Lösungsblatt drucken
+- Quiz mit anderen Konten teilen: nur nutzen oder zusammenarbeiten
+- Bildquellen von Pixabay erscheinen automatisch mit Titel, Urheberschaft und Lizenz
 
 **Spielen**
 
 - Beitritt per PIN oder QR-Code, ohne Konto
 - Jede Antwort hat Farbe und Form, damit sie auch ohne Farbsehen erkennbar ist
 - Bestenliste, Fernbedienung vom Handy, Ergebnisse zum Herunterladen
+- Teammodus mit zwei bis vier Teams und gemeinsamer Wertung
+- Schwere Fragen nach dem Spiel als neues Quiz übernehmen
 - Übungsmodus zum Lernen ohne laufendes Spiel
 
 **Allgemein**
@@ -49,6 +54,8 @@ ClassQuiz ist eine quelloffene Quizplattform für den Unterricht, die du selbst 
 ## Was ist anders als im Original?
 
 - Neue Gestaltung aller Seiten und neues Icon
+- Teammodus, Freigaben, Arbeitsblätter, Duplizieren und Wiederholungsquiz
+- Spitznamen in gespeicherten Ergebnissen verschwinden nach 14 Tagen
 - Kategorien mit Filter in der Quizübersicht und unter „Erkunden“
 - Quizübersicht mit Suche, Sortierung und Anzeige des letzten Spiels
 - Pixabay-Suche auf Deutsch und mit verständlichen Fehlermeldungen
@@ -95,7 +102,7 @@ services:
     environment: *einstellungen
 ```
 
-> **Wichtig:** Übernimm den voreingestellten `SECRET_KEY` nicht. Er steht öffentlich im Repository, und wer ihn kennt, kann sich als jeder Nutzer anmelden.
+> **Wichtig:** Übernimm den voreingestellten `SECRET_KEY` nicht. Er steht öffentlich im Repository, und wer ihn kennt, kann sich in jedem Konto anmelden.
 
 **3. Starten**
 
@@ -115,6 +122,7 @@ Diese Werte kommen ebenfalls in die `docker-compose.override.yml`:
 | `REGISTRATION_DISABLED` | `"True"` verhindert neue Konten, zum Beispiel sobald das Kollegium angemeldet ist. |
 | `MODS` | Konten, die gemeldete Inhalte prüfen dürfen, zum Beispiel `'["anna", "ben"]'` |
 | `FREE_STORAGE_LIMIT` | Speicherplatz je Konto in Byte, voreingestellt ist rund 1 GB |
+| `ANONYMIZE_RESULTS_AFTER_DAYS` | Nach so vielen Tagen ersetzt ClassQuiz die Spitznamen in Ergebnissen durch Nummern, voreingestellt sind 14. Mit `0` bleiben sie erhalten. |
 | `HCAPTCHA_KEY` oder `RECAPTCHA_KEY` | Geheimer Schlüssel für das Captcha beim Beitritt |
 | `STORAGE_BACKEND` | `local` für den Ordner `uploads/` oder `s3` für einen S3-Speicher |
 
@@ -150,10 +158,12 @@ Quiz, Ergebnisse und Dateien liegen auf deinem eigenen Server. Verbindungen zu a
 
 - **Pixabay:** Dein Server schickt den Suchbegriff. Die Vorschaubilder lädt der Browser der Lehrkraft direkt von Pixabay.
 - **Kahoot!-Import:** Dein Server ruft das Quiz bei Kahoot! ab.
-- **Captcha:** Die Geräte der Schüler verbinden sich mit hCaptcha oder Google, aber nur in Spielen mit eingeschaltetem Captcha.
+- **Captcha:** Die Geräte der Lernenden verbinden sich mit hCaptcha oder Google, aber nur in Spielen mit eingeschaltetem Captcha.
 - **Anmeldung über Google oder GitHub:** nur, wenn du sie einrichtest.
 
-Im Spiel reicht ein Spitzname. Passe die Datenschutzerklärung unter `frontend/src/routes/docs/privacy-policy` an deine Schule an, denn sie stammt aus dem Originalprojekt.
+Im Spiel reicht ein Spitzname. In gespeicherten Ergebnissen ersetzt ClassQuiz ihn nach 14 Tagen durch „Person 1“, „Person 2“ und so weiter, und das Zusatzfeld wird geleert. Das lässt sich nicht rückgängig machen. Bereits heruntergeladene Excel-Dateien ändern sich dadurch nicht.
+
+Passe die Datenschutzerklärung unter `frontend/src/routes/docs/privacy-policy` an deine Schule an, denn sie stammt aus dem Originalprojekt.
 
 ## Entwicklung
 

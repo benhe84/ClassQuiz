@@ -19,6 +19,7 @@ SPDX-License-Identifier: MPL-2.0
 	import type { IGameState } from '$lib/play/admin/game_state.ts';
 	import { QuizQuestionType, type QuizData } from '$lib/quiz_types';
 	import type { Player, PlayerAnswer } from '$lib/admin';
+	import type { TeamScore } from '$lib/teams';
 	import { tinykeys } from '$lib/tinykeys';
 
 	footerVisible.visible = false;
@@ -47,6 +48,8 @@ SPDX-License-Identifier: MPL-2.0
 		public game_started: boolean;
 		public quiz_data: QuizData;
 		public control_visible: boolean;
+		public player_teams: Record<string, number>;
+		public team_scores: TeamScore[];
 
 		constructor(game_id: string) {
 			this.game_id = game_id;
@@ -61,6 +64,8 @@ SPDX-License-Identifier: MPL-2.0
 			this.game_started = $state(false);
 			this.question_results = $state(null);
 			this.answer_count = $state(0);
+			this.player_teams = $state({});
+			this.team_scores = $state([]);
 		}
 
 		is_game_ready_to_start() {
@@ -130,6 +135,15 @@ SPDX-License-Identifier: MPL-2.0
 
 	socket.on('player_joined', (p) => {
 		game_state.players = [...game_state.players, p];
+		if (typeof p.team === 'number') game_state.player_teams[p.username] = p.team;
+	});
+
+	socket.on('teams', (teams) => {
+		game_state.player_teams = teams;
+	});
+
+	socket.on('team_scores', (scores) => {
+		game_state.team_scores = scores;
 	});
 
 	socket.on('start_game', () => {
@@ -217,7 +231,11 @@ SPDX-License-Identifier: MPL-2.0
 			</div>
 		{/if}
 
-		<FinalResults bind:data={game_state.player_scores} {show_final_results} />
+		<FinalResults
+			bind:data={game_state.player_scores}
+			team_scores={game_state.team_scores}
+			{show_final_results}
+		/>
 	{:else if !success}
 		<div class="m-auto flex flex-col items-center gap-4 text-xl">
 			{#if errorMessage}

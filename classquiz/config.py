@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     pixabay_api_key: str | None = None
     mods: list[str] = []
     registration_disabled: bool = False
+    # Nicknames in saved results are removed after this time, 0 switches it off
+    anonymize_results_after_days: int = 14
 
     # storage_backend
     storage_backend: str  # either "local" or "s3"

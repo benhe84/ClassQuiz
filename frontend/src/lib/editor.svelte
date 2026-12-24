@@ -62,14 +62,25 @@ SPDX-License-Identifier: MPL-2.0
 		return 'unload';
 	};
 
-	const saveQuiz = async (e: Event) => {
-		e.preventDefault();
-		if (schemaInvalid) return;
-		const res = await fetch(`/api/v1/editor/finish?edit_id=${edit_id}`, {
+	const send = (check_changes: boolean) => {
+		const params = new URLSearchParams({ edit_id });
+		if (check_changes && data.updated_at) params.set('last_change', data.updated_at);
+		return fetch(`/api/v1/editor/finish?${params}`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify(data)
 		});
+	};
+
+	const saveQuiz = async (e: Event) => {
+		e.preventDefault();
+		if (schemaInvalid) return;
+		let res = await send(true);
+		// Jemand anderes hat das Quiz gespeichert, seit es hier geöffnet wurde
+		if (res.status === 409) {
+			if (!confirm($t('design.edit_conflict'))) return;
+			res = await send(false);
+		}
 		if (res.ok) {
 			confirm_to_leave = false;
 			window.location.href = '/dashboard';

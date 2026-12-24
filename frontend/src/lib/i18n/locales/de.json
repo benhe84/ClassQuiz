@@ -23,7 +23,7 @@
         "no_tracking": "Kein Tracking",
         "self_hostable": "Selbst hostbar",
         "german_server": "Deutscher Server",
-        "user_friendly": "Benutzerfreundlich",
+        "user_friendly": "Bedienungsfreundlich",
         "completely_free": "Vollständig kostenlos",
         "quiz_results_downloadable": "Quiz-Ergebnisse herunterladen",
         "multilingual": "Mehrsprachig",
@@ -50,8 +50,8 @@
         "community_driven": "Von der Community getragen",
         "download_quizzes": "Quiz herunterladen",
         "how_does_classquiz_work": "Wie funktioniert ClassQuiz?",
-        "no_player_limit": "Kein Spieler-Limit",
-        "no_player_limit_content": "ClassQuiz hat kein künstliches Spieler-Limit. Theoretisch können 1.000+ Personen gleichzeitig spielen – in der Praxis wurde es für bis zu 300 Personen pro Quiz getestet."
+        "no_player_limit": "Beliebig viele Spielende",
+        "no_player_limit_content": "ClassQuiz begrenzt die Zahl der Spielenden nicht künstlich. Theoretisch können 1.000+ Personen gleichzeitig spielen – in der Praxis wurde es für bis zu 300 Personen pro Quiz getestet."
     },
     "overview_page": {
         "created_at": "Erstellt am",
@@ -98,7 +98,7 @@
             }
         },
         "use_backup_code": "Backup-Code verwenden",
-        "email_or_username": "E-Mail oder Benutzername"
+        "email_or_username": "E-Mail oder Anmeldename"
     },
     "words": {
         "question": "Frage",
@@ -124,7 +124,7 @@
         "docs": "Dokumentation",
         "close": "Schließen",
         "save": "Speichern",
-        "username": "Benutzername",
+        "username": "Anmeldename",
         "password": "Passwort",
         "email": "E-Mail",
         "description": "Beschreibung",
@@ -241,10 +241,10 @@
         "visit_docs": "Zur Dokumentation"
     },
     "admin": {
-        "already_registered_as_admin": "Es wurde bereits eine Administration für dieses Spiel registriert."
+        "already_registered_as_admin": "Dieses Spiel hat schon eine Spielleitung."
     },
     "admin_page": {
-        "already_registered_as_admin": "Es wurde bereits eine Administration für dieses Spiel registriert.",
+        "already_registered_as_admin": "Dieses Spiel hat schon eine Spielleitung.",
         "start_game": "Spiel starten",
         "time_left": "Verbleibende Zeit",
         "get_results": "Ergebnisse abrufen",
@@ -384,7 +384,7 @@
         }
     },
     "result_page": {
-        "custom_field": "Benutzerdefiniertes Feld",
+        "custom_field": "Selbst definiertes Feld",
         "correct_answer": "{{count}} richtige Antwort",
         "average_score": "Durchschnittliche Punktzahl: {{average_score}}",
         "time_taken": "Benötigte Zeit",
@@ -440,8 +440,8 @@
         "start_game": "Spiel starten",
         "old_school_mode": "Old-School-Modus",
         "captcha_message": "Wenn aktiviert, wird Googles ReCaptcha in den Browsern der Teilnehmenden geladen. Aktiviere dies nur wenn nötig – du benötigst die Zustimmung jeder teilnehmenden Person.",
-        "old_school_mode_description": "Fragen und Bilder werden sowohl auf dem Admin-Bildschirm als auch auf den Geräten der Teilnehmenden angezeigt.",
-        "normal_mode_description": "Fragen und Antworten werden nur auf dem Admin-Bildschirm angezeigt. Die Teilnehmenden sehen nur farbige Schaltflächen mit passenden Symbolen."
+        "old_school_mode_description": "Fragen und Bilder werden sowohl auf dem Bildschirm der Spielleitung als auch auf den Geräten der Teilnehmenden angezeigt.",
+        "normal_mode_description": "Fragen und Antworten werden nur auf dem Bildschirm der Spielleitung angezeigt. Die Teilnehmenden sehen nur farbige Schaltflächen mit passenden Symbolen."
     },
     "quiztivity": {
         "editor": {
@@ -521,6 +521,64 @@
         "help": "Das ClassQuiz-Format (.cqa) enthält auch Bilder und unterstützt alle Fragetypen. Das Excel-Format unterstützt nur Abstimmungs- und Multiple-Choice-Fragen."
     },
     "design": {
+        "team_mode": "Teams",
+        "team_off": "Alle spielen einzeln",
+        "team_count": "{{n}} Teams",
+        "team_hint": "Beim Beitritt kommt jede Person automatisch in das kleinste Team. Im Warteraum kannst du neu mischen.",
+        "team_mix": "Teams neu mischen",
+        "team_ranking": "Teamwertung",
+        "team_average": "Punkte im Durchschnitt je Person, damit auch ungleich große Teams gleiche Chancen haben.",
+        "your_team": "dein Team",
+        "team_0": "Team Kreis",
+        "team_1": "Team Dreieck",
+        "team_2": "Team Quadrat",
+        "team_3": "Team Kreuz",
+        "name_taken": "Diesen Namen gibt es in diesem Spiel schon. Bitte nimm einen anderen.",
+        "kicked": "Du wurdest aus dem Spiel entfernt.",
+        "delete_result": "Ergebnis löschen",
+        "confirm_result": "Dieses Ergebnis wirklich löschen? Das lässt sich nicht rückgängig machen.",
+        "anonymized": "Die Spitznamen wurden durch Nummern ersetzt.",
+        "anonymize_at": "Die Spitznamen werden am {{date}} durch Nummern ersetzt.",
+        "repeat_title": "Fragen wiederholen",
+        "repeat_hint": "Aus den schweren Fragen entsteht ein neues Quiz. Schwer heißt: Höchstens die Hälfte der Antworten war richtig.",
+        "repeat_none": "Bei jeder Frage war mehr als die Hälfte der Antworten richtig. Du kannst trotzdem Fragen auswählen.",
+        "repeat_choose": "Fragen auswählen",
+        "repeat_create": "Neues Quiz erstellen ({{n}})",
+        "repeat_suffix": "Wiederholung",
+        "duplicate_quiz": "Duplizieren",
+        "copy_suffix": "Kopie",
+        "worksheet": "Arbeitsblatt",
+        "print": "Drucken",
+        "with_images": "Bilder",
+        "with_solution": "Lösungsblatt",
+        "date": "Datum",
+        "ws_range": "Zahl zwischen {{min}} und {{max}}",
+        "ws_order": "Nummeriere in der richtigen Reihenfolge.",
+        "ws_check": "Mehrere Antworten können richtig sein.",
+        "or": "oder",
+        "sources": "Quellen",
+        "source_by": "von",
+        "source_license": "unter der Lizenz von",
+        "media_photo": "Foto",
+        "media_illustration": "Illustration",
+        "media_graphic": "Grafik",
+        "share_quiz": "Quiz teilen",
+        "share_what": "Was ist erlaubt?",
+        "share_use": "Nur nutzen",
+        "share_use_hint": "Ansehen, spielen, drucken und kopieren.",
+        "share_edit": "Zusammenarbeiten",
+        "share_edit_hint": "Zusätzlich das Quiz selbst bearbeiten.",
+        "shared_with": "Geteilt mit",
+        "share_unknown": "Zu diesem Namen oder dieser E-Mail-Adresse gibt es kein Konto.",
+        "share_self": "Das ist dein eigenes Quiz.",
+        "share_error": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+        "shared_filter": "Mit mir geteilt",
+        "shared_edit": "gemeinsam mit {{name}}",
+        "shared_use": "von {{name}} geteilt",
+        "shared_count": "geteilt mit {{n}}",
+        "leave_share": "Aus der Liste entfernen",
+        "confirm_leave": "Dieses geteilte Quiz aus deiner Liste entfernen? Das Quiz selbst bleibt erhalten.",
+        "edit_conflict": "Inzwischen hat jemand anderes dieses Quiz geändert. Möchtest du diese Änderungen mit deiner Fassung überschreiben?",
         "category": "Kategorie",
         "set_category": "Kategorie ändern",
         "all_categories": "Alle Kategorien",
@@ -585,7 +643,7 @@
         "reg_ok": "Registrierung erfolgreich",
         "reg_fail": "Registrierung nicht möglich",
         "reg_ok_text": "Bitte bestätige deine E-Mail-Adresse über den Link, den wir dir geschickt haben.",
-        "reg_409": "Zu dieser E-Mail-Adresse oder diesem Benutzernamen gibt es schon ein Konto.",
+        "reg_409": "Zu dieser E-Mail-Adresse oder diesem Anmeldenamen gibt es schon ein Konto.",
         "reg_400": "Diese E-Mail-Adresse ist ungültig.",
         "back_login": "Zurück zur Anmeldung",
         "reset_hint": "Wir schicken dir einen Link per E-Mail, mit dem du ein neues Passwort festlegst.",
@@ -625,7 +683,7 @@
         "cover": "Titelbild",
         "visibility": "Sichtbarkeit",
         "public_hint": "Alle können das Quiz finden und spielen.",
-        "private_hint": "Nur du siehst das Quiz.",
+        "private_hint": "Nur du siehst das Quiz und alle, mit denen du es teilst.",
         "bg_color": "Eigene Hintergrundfarbe im Spiel",
         "q_settings": "Einstellungen der Frage",
         "case": "Groß- und Kleinschreibung beachten",
@@ -771,8 +829,8 @@
         "pw_min": "Das Passwort braucht mindestens 8 Zeichen",
         "pw_max": "Das Passwort darf höchstens 100 Zeichen haben",
         "pw_equal": "Die Passwörter stimmen nicht überein",
-        "name_min": "Der Benutzername braucht mindestens 3 Zeichen",
-        "name_max": "Der Benutzername darf höchstens 20 Zeichen haben",
+        "name_min": "Der Anmeldename braucht mindestens 3 Zeichen",
+        "name_max": "Der Anmeldename darf höchstens 20 Zeichen haben",
         "privacy": "Bitte akzeptiere die Datenschutzerklärung",
         "tos": "Bitte akzeptiere die Nutzungsbedingungen"
     }

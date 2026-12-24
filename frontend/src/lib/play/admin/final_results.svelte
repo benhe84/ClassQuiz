@@ -7,6 +7,8 @@ SPDX-License-Identifier: MPL-2.0
 	import { onMount } from 'svelte';
 	import { getLocalization } from '$lib/i18n';
 	import { fly } from 'svelte/transition';
+	import TeamRanking from '$lib/components/TeamRanking.svelte';
+	import type { TeamScore } from '$lib/teams';
 	import confetti from 'canvas-confetti';
 	import { answer_colors } from '$lib/answer_style';
 
@@ -16,9 +18,17 @@ SPDX-License-Identifier: MPL-2.0
 		data: any;
 		username?: any;
 		show_final_results: boolean;
+		team_scores?: TeamScore[];
+		my_team?: number | null;
 	}
 
-	let { data = $bindable(), username, show_final_results }: Props = $props();
+	let {
+		data = $bindable(),
+		username,
+		show_final_results,
+		team_scores = [],
+		my_team = null
+	}: Props = $props();
 
 	let player_names = $derived(
 		Object.keys(data).sort((a, b) => {
@@ -53,6 +63,15 @@ SPDX-License-Identifier: MPL-2.0
 {#if show_final_results}
 	<div class="stage dark flex min-h-dvh w-full flex-col items-center gap-10 px-4 pt-24 pb-36">
 		<h1 class="text-5xl font-extrabold lg:text-7xl">{$t('design.final')}</h1>
+
+		{#if team_scores.length > 0}
+			<section class="flex w-full max-w-3xl flex-col gap-4">
+				<h2 class="text-3xl font-bold">{$t('design.team_ranking')}</h2>
+				<TeamRanking scores={team_scores} {my_team} class="text-2xl lg:text-4xl" />
+				<p class="text-secondary text-lg">{$t('design.team_average')}</p>
+			</section>
+			<h2 class="w-full max-w-3xl text-3xl font-bold">{$t('design.leaderboard')}</h2>
+		{/if}
 
 		<ol class="flex w-full max-w-3xl flex-col gap-3">
 			{#each player_names as player, i}

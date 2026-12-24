@@ -4,6 +4,7 @@
 
 import type { Player, PlayerAnswer } from '$lib/admin.ts';
 import type { QuizData } from '$lib/quiz_types';
+import type { TeamScore } from '$lib/teams';
 
 /**
  * Interface that include all the game states for the admin page.
@@ -22,6 +23,8 @@ export interface IGameState {
 	game_started: boolean;
 	quiz_data: QuizData;
 	control_visible: boolean;
+	player_teams: Record<string, number>;
+	team_scores: TeamScore[];
 
 	constructor(game_id: string);
 }

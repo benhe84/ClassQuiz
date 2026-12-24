@@ -27,6 +27,7 @@ import os
 from datetime import datetime
 from uuid import UUID
 
+from classquiz.helpers.access import Access, get_access, get_quiz
 from classquiz.helpers.category import clean_category
 from classquiz.helpers import (
     get_meili_data,
@@ -62,7 +63,7 @@ async def delete_images_for_edit_id(edit_id: str):
 
 @router.post("/start", response_model=InitEditorResponse)
 async def init_editor(edit: bool, quiz_id: Optional[UUID] = None, user: User = Depends(get_current_user)):
-    if edit and quiz_id is not None and await Quiz.objects.get_or_none(id=quiz_id, user_id=user.id) is None:
+    if edit and quiz_id is not None and await get_quiz(quiz_id, user, Access.EDIT) is None:
         raise HTTPException(status_code=404, detail="Quiz not found")
     if not edit and quiz_id is not None:
         raise HTTPException(status_code=400, detail="You can't choose the id for your quiz")
@@ -81,11 +82,27 @@ async def init_editor(edit: bool, quiz_id: Optional[UUID] = None, user: User = D
 
 
 @router.post("/finish")
-async def finish_edit(edit_id: str, quiz_input: QuizInput):
+async def finish_edit(edit_id: str, quiz_input: QuizInput, last_change: datetime | None = None):
+    """
+    If last_change is the time of the last change that the editor knows, the request fails with 409
+    when somebody else has saved the quiz in the meantime.
+    """
     session_data = await redis.get(f"edit_session:{edit_id}")
     if session_data is None:
         raise HTTPException(status_code=401, detail="Edit ID not found!")
     session_data = EditSessionData.model_validate_json(session_data)
+    old_quiz_data: Quiz | None = await Quiz.objects.get_or_none(id=session_data.quiz_id)
+    access = Access.OWNER
+    if session_data.edit:
+        # The permission may have been withdrawn since the editor was opened
+        access = Access.NONE if old_quiz_data is None else await get_access(old_quiz_data, session_data.user_id)
+        if access < Access.EDIT:
+            raise HTTPException(status_code=404, detail="Quiz not found")
+        if last_change is not None and old_quiz_data.updated_at != last_change.replace(tzinfo=None):
+            raise HTTPException(status_code=409, detail="The quiz was changed in the meantime")
+        if access != Access.OWNER:
+            # Only the owner decides who can see the quiz
+            quiz_input.public = old_quiz_data.public
     quiz_input.title = bleach.clean(quiz_input.title, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
     quiz_input.description = bleach.clean(quiz_input.description, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
     if quiz_input.background_color is not None:
@@ -106,7 +123,6 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
     quiz_input.category = await clean_category(quiz_input.category, session_data.user_id)
 
     images_to_delete = []
-    old_quiz_data: Quiz = await Quiz.objects.get_or_none(id=session_data.quiz_id, user_id=session_data.user_id)
 
     for i, question in enumerate(quiz_input.questions):
         image = question.image

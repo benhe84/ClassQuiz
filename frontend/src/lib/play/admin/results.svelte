@@ -12,6 +12,8 @@ SPDX-License-Identifier: MPL-2.0
 	import { fit } from '$lib/fit';
 	import { getLocalization } from '$lib/i18n';
 	import type { Question } from '$lib/quiz_types';
+	import TeamRanking from '$lib/components/TeamRanking.svelte';
+	import type { TeamScore } from '$lib/teams';
 	import { QuizQuestionType } from '$lib/quiz_types';
 
 	const { t } = getLocalization();
@@ -26,9 +28,10 @@ SPDX-License-Identifier: MPL-2.0
 			time_taken: number;
 			score: number;
 		}>;
+		team_scores?: TeamScore[];
 	}
 
-	let { data = $bindable(), question, new_data }: Props = $props();
+	let { data = $bindable(), question, new_data, team_scores = [] }: Props = $props();
 
 	// let data_by_username = {};
 
@@ -100,11 +103,17 @@ SPDX-License-Identifier: MPL-2.0
 		</section>
 	{/if}
 	<section class="flex flex-col gap-4 {shows_answers ? 'lg:w-[32%] lg:max-w-lg' : 'w-full'}">
+		{#if team_scores.length > 0}
+			<h2 class="text-[length:calc(var(--fit)*clamp(1.5rem,2.4vw,2.75rem))] font-bold">
+				{$t('design.team_ranking')}
+			</h2>
+			<TeamRanking scores={team_scores} class="text-[length:calc(var(--fit)*1.5rem)]" />
+		{/if}
 		<h2 class="text-[length:calc(var(--fit)*clamp(1.5rem,2.4vw,2.75rem))] font-bold">
 			{$t('design.leaderboard')}
 		</h2>
 		<ol class="flex flex-col gap-2.5">
-			{#each player_names.slice(0, 5) as player, i (player)}
+			{#each player_names.slice(0, team_scores.length > 0 ? 3 : 5) as player, i (player)}
 				<li
 					animate:flip={{ duration: 400 }}
 					class="flex items-center gap-4 rounded-2xl px-5 py-[calc(var(--fit)*0.9rem)] text-[length:calc(var(--fit)*1.5rem)] {i === 0

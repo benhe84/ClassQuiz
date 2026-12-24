@@ -7,6 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import { getLocalization } from '$lib/i18n';
 	import { QuizQuestionType, type Question } from '$lib/quiz_types';
+	import AnswerShape from '$lib/components/AnswerShape.svelte';
 	import { get_question_stats } from './stats';
 
 	const { t } = getLocalization();
@@ -17,9 +18,10 @@ SPDX-License-Identifier: MPL-2.0
 		questions: Question[];
 		answers: { username: string; right: boolean; answer: string }[][];
 		hardest: number | null;
+		teams?: Record<string, number>;
 	}
 
-	let { scores, custom_field, questions, answers, hardest }: Props = $props();
+	let { scores, custom_field, questions, answers, hardest, teams = {} }: Props = $props();
 
 	const plain = (html: string) => (html ?? '').replace(/<[^>]*>/g, '');
 
@@ -73,7 +75,14 @@ SPDX-License-Identifier: MPL-2.0
 		<tbody>
 			{#each rows as row}
 				<tr>
-					<th scope="row" class="name">{row.name}</th>
+					<th scope="row" class="name"
+						>{#if teams[row.name] !== undefined}<span
+								class="mr-2 inline-block align-[-0.15em]"
+								style="color: var(--answer-{'abcd'[teams[row.name]]})"
+								title={$t(`design.team_${teams[row.name]}`)}
+								><AnswerShape index={teams[row.name]} class="h-4 w-4" /></span
+							>{/if}{row.name}</th
+					>
 					{#if has_custom_field}<td class="whitespace-nowrap">{custom_field[row.name] ?? ''}</td>{/if}
 					{#each row.given as answer, i}
 						<td class="cell" class:hardest={columns[i].index === hardest}>

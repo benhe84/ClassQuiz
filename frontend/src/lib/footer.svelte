@@ -11,7 +11,7 @@ SPDX-License-Identifier: MPL-2.0
 	const { t } = getLocalization();
 </script>
 
-<footer class="border-base mt-auto w-full border-t">
+<footer class="print:hidden border-base mt-auto w-full border-t">
 	<div
 		class="text-secondary mx-auto flex max-w-[76rem] flex-col items-start gap-4 px-4 py-6 pr-20 text-[0.9375rem] sm:px-8 sm:pr-20 lg:flex-row lg:items-center lg:justify-between"
 	>

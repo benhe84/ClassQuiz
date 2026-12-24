@@ -209,6 +209,22 @@ class Quiz(ormar.Model):
     )
 
 
+class QuizShare(ormar.Model):
+    """Gives another account access to a quiz without making it public."""
+
+    id: uuid.UUID = ormar.UUID(primary_key=True)
+    quiz: uuid.UUID | Quiz = ormar.ForeignKey(Quiz, ondelete=ReferentialAction.CASCADE, nullable=False)
+    user: uuid.UUID | User = ormar.ForeignKey(User, ondelete=ReferentialAction.CASCADE, nullable=False)
+    can_edit: bool = ormar.Boolean(nullable=False, default=False)
+
+    ormar_config = ormar.OrmarConfig(
+        tablename="quiz_shares",
+        metadata=metadata,
+        database=database,
+        constraints=[ormar.UniqueColumns("quiz", "user")],
+    )
+
+
 class InstanceData(ormar.Model):
     instance_id: uuid.UUID = ormar.UUID(primary_key=True, default=uuid.uuid4(), nullable=False, unique=True)
 
@@ -253,6 +269,7 @@ class PlayGame(BaseModel):
     background_image: str | None = None
     custom_field: str | None = None
     question_show: bool = False
+    teams: int = 0  # number of teams, 0 if everyone plays alone
 
     @classmethod
     async def get_from_redis(self, game_pin: str) -> Self:
@@ -264,12 +281,10 @@ class PlayGame(BaseModel):
         await redis.set(f"game:{game_pin}", self.model_dump_json(), ex=ex)
 
     def to_player_data(self) -> dict:
-        return (
-            {
-                **json.loads(self.model_dump_json(exclude={"quiz_id", "questions", "user_id", "game_id"})),
-                "question_count": len(self.questions),
-            },
-        )
+        return {
+            **json.loads(self.model_dump_json(exclude={"quiz_id", "questions", "user_id", "game_id"})),
+            "question_count": len(self.questions),
+        }
 
 
 class GamePlayer(BaseModel):
@@ -378,6 +393,8 @@ class GameResults(ormar.Model):
     title: str = ormar.Text(nullable=False)
     description: str = ormar.Text(nullable=False)
     questions: Json[list[QuizQuestion]] = ormar.JSON(nullable=False)
+    teams: Json[dict[str, int]] | None = ormar.JSON(nullable=True)
+    anonymized: bool = ormar.Boolean(nullable=False, default=False)
 
     ormar_config = ormar.OrmarConfig(
         tablename="game_results",
@@ -444,6 +461,18 @@ class PublicQuizTivityShare(BaseModel):
         )
 
 
+class FileSource(BaseModel):
+    """Who made a file and where it is from (title, author, license, link, origin)."""
+
+    media: str  # photo, illustration or graphic
+    title: str
+    title_url: str
+    author: str
+    author_url: str
+    license: str
+    license_url: str
+
+
 class StorageItem(ormar.Model):
     id: uuid.UUID = ormar.UUID(primary_key=True)
     uploaded_at: datetime = ormar.DateTime(nullable=False, default=datetime.now())
@@ -460,6 +489,7 @@ class StorageItem(ormar.Model):
     thumbhash: str | None = ormar.Text(default=None, nullable=True)
     server: str | None = ormar.Text(default=None, nullable=True)
     imported: bool = ormar.Boolean(default=False, nullable=True)
+    source: Json | None = ormar.JSON(nullable=True)
 
     ormar_config = ormar.OrmarConfig(
         tablename="storage_items",
@@ -480,6 +510,7 @@ class PublicStorageItem(BaseModel):
     thumbhash: str | None = None
     server: str | None = None
     imported: bool
+    source: FileSource | None = None
 
     @classmethod
     def from_db_model(cls, data: StorageItem):
@@ -498,6 +529,7 @@ class PublicStorageItem(BaseModel):
             thumbhash=data.thumbhash,
             server=data.server,
             imported=data.imported,
+            source=data.source,
         )
 
 
@@ -530,6 +562,7 @@ class PrivateStorageItem(PublicStorageItem):
             thumbhash=data.thumbhash,
             server=data.server,
             imported=data.imported,
+            source=data.source,
         )
 
 

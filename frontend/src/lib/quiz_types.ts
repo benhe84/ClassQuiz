@@ -22,6 +22,7 @@ export interface QuizData {
 	background_color?: string;
 	background_image?: string;
 	category?: string | null;
+	teams?: number;
 	likes: number;
 	dislikes: number;
 	plays: number;
@@ -94,6 +95,26 @@ export interface EditorData {
 	background_color?: string;
 	background_image?: string;
 	category?: string | null;
+	/** Zeitpunkt der letzten Änderung, um gleichzeitiges Bearbeiten zu erkennen */
+	updated_at?: string;
+	/** Das Quiz gehört einem anderen Konto, die Sichtbarkeit lässt sich nicht ändern */
+	shared_with_me?: boolean;
+}
+
+export interface FileSource {
+	media: 'photo' | 'illustration' | 'graphic';
+	title: string;
+	title_url: string;
+	author: string;
+	author_url: string;
+	license: string;
+	license_url: string;
+}
+
+export interface QuizSource {
+	place: 'cover' | 'background' | 'question';
+	question: number | null;
+	source: FileSource;
 }
 
 export interface PrivateImageData {

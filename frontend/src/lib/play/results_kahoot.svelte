@@ -6,6 +6,9 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import { getLocalization } from '$lib/i18n';
 
+	import TeamRanking from '$lib/components/TeamRanking.svelte';
+	import type { TeamScore } from '$lib/teams';
+
 	const { t } = getLocalization();
 
 	interface Props {
@@ -19,9 +22,18 @@ SPDX-License-Identifier: MPL-2.0
 		}>;
 		username: string;
 		is_voting?: boolean;
+		team_scores?: TeamScore[];
+		my_team?: number | null;
 	}
 
-	let { scores = $bindable(), question_results, username, is_voting = false }: Props = $props();
+	let {
+		scores = $bindable(),
+		question_results,
+		username,
+		is_voting = false,
+		team_scores = [],
+		my_team = null
+	}: Props = $props();
 
 	// Diese Komponente wird pro Frage genau einmal erzeugt: Punkte der Runde einmalig addieren
 	const round_scores: Record<string, number> = {};
@@ -60,6 +72,12 @@ SPDX-License-Identifier: MPL-2.0
 			{/if}
 		</div>
 
+		{#if team_scores.length > 0}
+			<section class="flex flex-col gap-3 rounded-[1.4rem] bg-white p-5 text-[#14183a]">
+				<h2 class="font-sans text-xl font-bold tracking-normal">{$t('design.team_ranking')}</h2>
+				<TeamRanking scores={team_scores} {my_team} />
+			</section>
+		{/if}
 		{#if ranking.length > 0}
 			<div class="flex flex-col gap-4 rounded-[1.4rem] bg-white p-5 text-[#14183a]">
 				<h2 class="font-sans text-xl font-bold tracking-normal">{$t('design.leaderboard')}</h2>

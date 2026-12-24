@@ -9,9 +9,11 @@ SPDX-License-Identifier: MPL-2.0
 	import { signedIn } from '$lib/stores';
 	import { navbarVisible } from '$lib/stores.svelte';
 	import CommandpaletteNotice from '$lib/components/popover/commandpalettenotice.svelte';
+	import { invalidateAll } from '$app/navigation';
 	import Fuse from 'fuse.js';
 	import type { PageData } from './$types';
 	import CategoryDialog from '$lib/dashboard/category_dialog.svelte';
+	import ShareDialog from '$lib/dashboard/share_dialog.svelte';
 	import StartGamePopup from '$lib/dashboard/start_game.svelte';
 	import Analytics from './Analytics.svelte';
 	import QuizCover from '$lib/components/QuizCover.svelte';
@@ -24,6 +26,7 @@ SPDX-License-Identifier: MPL-2.0
 	let search_term = $state('');
 	let start_game = $state(null);
 	let category_quiz = $state(null);
+	let share_quiz = $state(null);
 	let download_id: string | null = $state(null);
 	const close_menus = (e: MouseEvent) => {
 		document.querySelectorAll('details.menu[open]').forEach((menu) => {
@@ -36,7 +39,7 @@ SPDX-License-Identifier: MPL-2.0
 	const { t } = getLocalization();
 
 	const PAGE_SIZE = 20;
-	type Filter = 'all' | 'public' | 'private' | 'quiztivity';
+	type Filter = 'all' | 'public' | 'private' | 'shared' | 'quiztivity';
 	let filter: Filter = $state('all');
 	// null: alle, '': ohne Kategorie
 	let category: string | null = $state(null);
@@ -50,12 +53,15 @@ SPDX-License-Identifier: MPL-2.0
 		...data.quiztivities.map((q) => ({ ...q, type: 'quiztivity', edited: q.created_at }))
 	]);
 	let fuse = $derived(
-		new Fuse(all_items, { keys: ['title', 'description', 'category'], threshold: 0.3, ignoreLocation: true })
+		new Fuse(all_items, { keys: ['title', 'description', 'category', 'owner'], threshold: 0.3, ignoreLocation: true })
 	);
 	let filters = $derived([
 		{ id: 'all', label: $t('design.filter_all') },
 		{ id: 'public', label: $t('words.public') },
 		{ id: 'private', label: $t('words.private') },
+		...(data.quizzes.some((q) => q.access !== 'owner')
+			? [{ id: 'shared', label: $t('design.shared_filter') }]
+			: []),
 		...(data.quiztivities.length > 0 ? [{ id: 'quiztivity', label: 'Quiztivity' }] : [])
 	] as { id: Filter; label: string }[]);
 
@@ -77,6 +83,7 @@ SPDX-License-Identifier: MPL-2.0
 		if (category !== null && (item.type !== 'quiz' || (item.category ?? '') !== category)) return false;
 		if (filter === 'all') return true;
 		if (filter === 'quiztivity') return item.type === 'quiztivity';
+		if (filter === 'shared') return item.type === 'quiz' && item.access !== 'owner';
 		return item.type === 'quiz' && item.public === (filter === 'public');
 	};
 	let matching = $derived.by(() => {
@@ -104,6 +111,24 @@ SPDX-License-Identifier: MPL-2.0
 			await fetch(`/api/v1/quiztivity/${to_delete}`, { method: 'DELETE' });
 		}
 		window.location.reload();
+	};
+
+	const duplicate = async (quiz) => {
+		const res = await fetch(`/api/v1/quiz/duplicate/${quiz.id}`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ title: `${quiz.title} (${$t('design.copy_suffix')})` })
+		});
+		if (res.ok) window.location.assign(`/edit?quiz_id=${(await res.json()).id}`);
+		else alert($t(res.status === 409 ? 'design.storage_full' : 'design.save_error'));
+	};
+
+	const leave = async (quiz) => {
+		if (!confirm($t('design.confirm_leave'))) return;
+		const me = await (await fetch('/api/v1/users/me')).json();
+		const res = await fetch(`/api/v1/shares/${quiz.id}/${me.id}`, { method: 'DELETE' });
+		if (res.ok) await invalidateAll();
+		else alert($t('design.save_error'));
 	};
 
 	let analytics_quiz_selected: undefined | QuizData = $state(undefined);
@@ -223,6 +248,15 @@ SPDX-License-Identifier: MPL-2.0
 								{#if quiz.category}
 									<span class="chip max-w-full [overflow-wrap:anywhere]">{quiz.category}</span>
 								{/if}
+								{#if quiz.access !== 'owner'}
+									<span class="[overflow-wrap:anywhere]"
+										>{$t(quiz.access === 'edit' ? 'design.shared_edit' : 'design.shared_use', {
+											name: quiz.owner
+										})}</span
+									>
+								{:else if quiz.share_count > 0}
+									<span>{$t('design.shared_count', { n: quiz.share_count })}</span>
+								{/if}
 							{:else}
 								Quiztivity
 							{/if}
@@ -256,7 +290,15 @@ SPDX-License-Identifier: MPL-2.0
 								>{@render start_label()}</a
 							>
 						{/if}
-						<a href={edit_link(quiz)} class="btn btn-soft hidden px-3.5 md:inline-flex">{$t('words.edit')}</a>
+						{#if quiz.access !== 'use'}
+							<a href={edit_link(quiz)} class="btn btn-soft hidden px-3.5 md:inline-flex"
+								>{$t('words.edit')}</a
+							>
+						{:else}
+							<a href="/view/{quiz.id}" class="btn btn-soft hidden px-3.5 md:inline-flex"
+								>{$t('words.view')}</a
+							>
+						{/if}
 					<details class="menu relative" name="quizmenu">
 						<summary
 							class="icon-btn bg-surface-2 text-primary cursor-pointer list-none"
@@ -273,22 +315,41 @@ SPDX-License-Identifier: MPL-2.0
 						<div
 							class="bg-surface border-base absolute right-0 top-12 z-20 flex w-52 flex-col rounded-xl border p-1.5 shadow-[0_8px_24px_var(--shadow)]"
 						>
-							<a href={edit_link(quiz)} class="menu-item md:hidden!">{$t('words.edit')}</a>
+							{#if quiz.access !== 'use'}
+								<a href={edit_link(quiz)} class="menu-item md:hidden!">{$t('words.edit')}</a>
+							{/if}
 								{#if quiz.type === 'quiz'}
 								<a href="/view/{quiz.id}" class="menu-item">{$t('words.view')}</a>
 								<button onclick={() => (analytics_quiz_selected = quiz)} class="menu-item"
 									>{$t('words.stats')}</button
 								>
-								<button onclick={() => (category_quiz = quiz)} class="menu-item"
-									>{$t('design.set_category')}</button
+								{#if quiz.access === 'owner'}
+									<button onclick={() => (share_quiz = quiz)} class="menu-item"
+										>{$t('design.share')}</button
+									>
+								{/if}
+								<button onclick={() => duplicate(quiz)} class="menu-item"
+									>{$t('design.duplicate_quiz')}</button
 								>
+								<a href="/worksheet/{quiz.id}" class="menu-item">{$t('design.worksheet')}</a>
+								{#if quiz.access !== 'use'}
+									<button onclick={() => (category_quiz = quiz)} class="menu-item"
+										>{$t('design.set_category')}</button
+									>
+								{/if}
 								<button onclick={() => (download_id = quiz.id)} class="menu-item"
 									>{$t('words.download')}</button
 								>
 							{/if}
-							<button onclick={() => deleteQuiz(quiz.id, quiz.type)} class="menu-item text-danger"
-								>{$t('words.delete')}</button
-							>
+							{#if quiz.type === 'quiz' && quiz.access !== 'owner'}
+								<button onclick={() => leave(quiz)} class="menu-item text-danger"
+									>{$t('design.leave_share')}</button
+								>
+							{:else}
+								<button onclick={() => deleteQuiz(quiz.id, quiz.type)} class="menu-item text-danger"
+									>{$t('words.delete')}</button
+								>
+							{/if}
 						</div>
 					</details>
 					</div>
@@ -316,6 +377,9 @@ SPDX-License-Identifier: MPL-2.0
 {/if}
 {#if category_quiz}
 	<CategoryDialog bind:quiz={category_quiz} />
+{/if}
+{#if share_quiz}
+	<ShareDialog bind:quiz={share_quiz} />
 {/if}
 {#if start_game !== null}
 	<StartGamePopup bind:quiz_id={start_game} />
